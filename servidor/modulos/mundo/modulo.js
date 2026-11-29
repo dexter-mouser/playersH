@@ -1,5 +1,6 @@
 import { canalAnfitrion } from '../../nucleo/canales.js';
-import { avanzar, puntoDeAparicion } from './fisica.js';
+import { crearEntradaReposo } from './acciones.js';
+import { avanzar, crearPersonaje, puntoDeAparicion } from './fisica.js';
 
 // Mundo: posiciones autoritativas de los personajes en cada sala que ya empezó
 export default {
@@ -13,7 +14,23 @@ export default {
       const mundo = mundos.get(codigo);
       if (!mundo) return;
       const posicion = puntoDeAparicion([...mundo.values()], ajustes);
-      mundo.set(id, { id, ...posicion, entrada: { x: 0, y: 0, a: false, b: false } });
+      mundo.set(id, crearPersonaje(id, posicion));
+    }
+
+    // Entrada recibida del mando (ya validada por el módulo mando)
+    function guardarEntrada(codigo, id, entrada) {
+      const jugador = mundos.get(codigo)?.get(id);
+      if (!jugador) return;
+      const { x, y, botones } = entrada;
+      jugador.entrada = { x, y, botones: { a: !!botones?.a, b: !!botones?.b, x: !!botones?.x, y: !!botones?.y } };
+    }
+
+    // Desconectado: entrada en reposo, sigue en el mundo
+    function ponerEnReposo(codigo, id) {
+      const jugador = mundos.get(codigo)?.get(id);
+      if (!jugador) return;
+      jugador.entrada = crearEntradaReposo();
+      jugador.rueda = null; // Sin rueda abierta, así no sale una burbuja al soltar X por la caída
     }
 
     eventos.on('sala:empezada', ({ codigo, jugadores }) => {
@@ -23,10 +40,8 @@ export default {
     eventos.on('jugador:entra', ({ codigo, jugador }) => agregarJugador(codigo, jugador));
     eventos.on('jugador:sale', ({ codigo, id }) => mundos.get(codigo)?.delete(id));
     eventos.on('sala:cerrada', ({ codigo }) => mundos.delete(codigo));
-    eventos.on('mando:entrada', ({ codigo, id, entrada }) => {
-      const jugador = mundos.get(codigo)?.get(id);
-      if (jugador) jugador.entrada = entrada;
-    });
+    eventos.on('jugador:desconectado', ({ codigo, id }) => ponerEnReposo(codigo, id));
+    eventos.on('mando:entrada', ({ codigo, id, entrada }) => guardarEntrada(codigo, id, entrada));
 
     // Bucle fijo; el estado se envía al anfitrión con menos frecuencia
     const segundosPorTick = 1 / ajustes.ticksPorSegundo;
@@ -50,12 +65,14 @@ const redondear = (valor) => Math.round(valor * 1000) / 1000;
 function enviarEstado(io, codigo, jugadores) {
   io.to(canalAnfitrion(codigo)).volatile.emit('mundo:estado', {
     t: Date.now(),
-    jugadores: jugadores.map(({ id, x, y, entrada }) => ({
+    jugadores: jugadores.map(({ id, x, y, z, accion, rueda, burbuja }) => ({
       id,
       x: redondear(x),
       y: redondear(y),
-      a: entrada.a,
-      b: entrada.b,
+      z: redondear(z),
+      accion,
+      rueda,
+      burbuja,
     })),
   });
 }

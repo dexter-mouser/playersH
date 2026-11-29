@@ -1,3 +1,5 @@
+import { crearElemento } from '/nucleo/servicios/dom.js';
+
 // Pantalla de inicio: título y menú básico
 export default {
   nombre: 'inicio',
@@ -26,26 +28,20 @@ export default {
 };
 
 function crearVista({ nombreJuego, textos }) {
-  const vista = document.createElement('section');
-  vista.className = 'inicio';
+  const vista = crearElemento('section', 'inicio');
   vista.setAttribute('aria-labelledby', 'inicio-titulo');
 
-  const titulo = document.createElement('h1');
+  const titulo = crearElemento('h1', 'inicio__titulo', nombreJuego);
   titulo.id = 'inicio-titulo';
-  titulo.className = 'inicio__titulo';
-  titulo.textContent = nombreJuego;
 
-  const menu = document.createElement('nav');
-  menu.className = 'menu';
-  menu.setAttribute('aria-label', 'Menú principal');
+  const menu = crearElemento('div', 'menu');
+  menu.setAttribute('role', 'group');
+  menu.setAttribute('aria-label', textos.menuPrincipal);
 
-  const botonCrearSala = document.createElement('button');
+  const botonCrearSala = crearElemento('button', 'menu__opcion', textos.crearSala);
   botonCrearSala.type = 'button';
-  botonCrearSala.className = 'menu__opcion';
-  botonCrearSala.textContent = textos.crearSala;
 
-  const estado = document.createElement('p');
-  estado.className = 'inicio__estado';
+  const estado = crearElemento('p', 'inicio__estado');
   estado.setAttribute('role', 'alert');
 
   menu.append(botonCrearSala);

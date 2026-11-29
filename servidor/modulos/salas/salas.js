@@ -1,20 +1,26 @@
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
+
+// Datos de un jugador que pueden verse en otras vistas (nunca el token)
+export const datosPublicos = ({ id, nombre, color, listo, conectado }) => ({ id, nombre, color, listo, conectado });
 
 // Registro de salas en memoria: lógica pura, sin sockets
 export function crearRegistroSalas(config) {
   const salas = new Map();
-  const { longitudCodigo, letrasCodigo, maxJugadores } = config.sala;
+  const { longitudCodigo, letrasCodigo, maxJugadores, intentosCodigo } = config.sala;
 
+  // Devuelve null si no encuentra un código libre tras los intentos permitidos
   function generarCodigo() {
-    let codigo;
-    do {
-      codigo = Array.from({ length: longitudCodigo }, () => letrasCodigo[randomInt(letrasCodigo.length)]).join('');
-    } while (salas.has(codigo));
-    return codigo;
+    for (let intento = 0; intento < intentosCodigo; intento += 1) {
+      const codigo = Array.from({ length: longitudCodigo }, () => letrasCodigo[randomInt(letrasCodigo.length)]).join('');
+      if (!salas.has(codigo)) return codigo;
+    }
+    return null;
   }
 
   function crear(idAnfitrion) {
-    const sala = { codigo: generarCodigo(), idAnfitrion, estado: 'espera', temporizadorCuenta: null, jugadores: new Map() };
+    const codigo = generarCodigo();
+    if (!codigo) return null;
+    const sala = { codigo, idAnfitrion, estado: 'espera', temporizadorCuenta: null, jugadores: new Map() };
     salas.set(sala.codigo, sala);
     return sala;
   }
@@ -24,26 +30,52 @@ export function crearRegistroSalas(config) {
     return config.colores.filter((color) => !usados.has(color.id)).map((color) => color.id);
   }
 
+  // Los desconectados siguen ocupando su puesto mientras dura la espera de reconexión
   function estaLlena(sala) {
     return sala.jugadores.size >= maxJugadores;
   }
 
-  function unir(sala, id, { nombre, color }) {
+  function unir(sala, { nombre, color }) {
     if (estaLlena(sala)) return { error: 'llena' };
     if (!coloresLibres(sala).includes(color)) return { error: 'color-ocupado' };
-    const jugador = { id, nombre, color, listo: false };
-    sala.jugadores.set(id, jugador);
+    const jugador = {
+      id: randomUUID(),
+      token: randomUUID(), // Permite volver a entrar con el mismo puesto
+      nombre,
+      color,
+      listo: false,
+      conectado: true,
+      temporizadorSalida: null,
+    };
+    sala.jugadores.set(jugador.id, jugador);
     return { jugador };
+  }
+
+  function buscarPorToken(sala, token) {
+    return [...sala.jugadores.values()].find((jugador) => jugador.token === token);
+  }
+
+  // Un token nuevo en cada reconexión: el anterior deja de servir
+  function rotarToken(jugador) {
+    jugador.token = randomUUID();
+  }
+
+  function cerrar(codigo) {
+    const sala = salas.get(codigo);
+    sala?.jugadores.forEach((jugador) => clearTimeout(jugador.temporizadorSalida));
+    salas.delete(codigo);
   }
 
   return {
     crear,
     unir,
+    cerrar,
     coloresLibres,
     estaLlena,
+    buscarPorToken,
+    rotarToken,
     obtener: (codigo) => salas.get(codigo),
-    cerrar: (codigo) => salas.delete(codigo),
     quitar: (sala, id) => sala.jugadores.delete(id),
-    listarJugadores: (sala) => [...sala.jugadores.values()],
+    listarJugadores: (sala) => [...sala.jugadores.values()].map(datosPublicos),
   };
 }

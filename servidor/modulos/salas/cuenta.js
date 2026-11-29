@@ -1,9 +1,9 @@
 import { canalSala } from '../../nucleo/canales.js';
 
-// Cuenta atrás: empieza cuando todos los jugadores están listos y se cancela si alguno deja de estarlo
+// Cuenta atrás: empieza cuando todos los jugadores están conectados y listos, y se cancela si alguno deja de estarlo
 function todosListos(registro, sala) {
   const jugadores = registro.listarJugadores(sala);
-  return jugadores.length > 0 && jugadores.every((jugador) => jugador.listo);
+  return jugadores.length > 0 && jugadores.every((jugador) => jugador.conectado && jugador.listo);
 }
 
 export function revisarCuenta(contexto, sala) {

@@ -9,5 +9,7 @@ export function normalizarEntrada(datos) {
   const x = normalizarEje(datos.x);
   const y = normalizarEje(datos.y);
   if (x === null || y === null) return null;
-  return { x, y, a: datos.a === true, b: datos.b === true };
+  const origen = datos.botones && typeof datos.botones === 'object' ? datos.botones : {};
+  const botones = { a: origen.a === true, b: origen.b === true, x: origen.x === true, y: origen.y === true };
+  return { x, y, botones };
 }
