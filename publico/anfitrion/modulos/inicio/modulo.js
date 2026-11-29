@@ -3,12 +3,25 @@ export default {
   nombre: 'inicio',
 
   iniciar({ raiz, eventos, configuracion }) {
-    const { vista, botonCrearSala } = crearVista(configuracion);
+    const { textos } = configuracion;
+    const { vista, botonCrearSala, estado } = crearVista(configuracion);
     raiz.replaceChildren(vista);
     botonCrearSala.focus();
 
     // La sala la crea otro módulo, que escucha este evento
-    botonCrearSala.addEventListener('click', () => eventos.emitir('inicio:crear-sala'));
+    botonCrearSala.addEventListener('click', () => {
+      botonCrearSala.disabled = true;
+      botonCrearSala.textContent = textos.creandoSala;
+      estado.textContent = '';
+      eventos.emitir('inicio:crear-sala');
+    });
+
+    eventos.escuchar('sala:error-crear', () => {
+      botonCrearSala.disabled = false;
+      botonCrearSala.textContent = textos.crearSala;
+      estado.textContent = textos.errorCrearSala;
+      botonCrearSala.focus();
+    });
   },
 };
 
@@ -31,7 +44,11 @@ function crearVista({ nombreJuego, textos }) {
   botonCrearSala.className = 'menu__opcion';
   botonCrearSala.textContent = textos.crearSala;
 
+  const estado = document.createElement('p');
+  estado.className = 'inicio__estado';
+  estado.setAttribute('role', 'alert');
+
   menu.append(botonCrearSala);
-  vista.append(titulo, menu);
-  return { vista, botonCrearSala };
+  vista.append(titulo, menu, estado);
+  return { vista, botonCrearSala, estado };
 }

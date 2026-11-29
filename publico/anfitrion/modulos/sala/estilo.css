@@ -1,0 +1,118 @@
+/* Sala del anfitrión */
+.sala {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(20px, 4vh, 40px);
+  text-align: center;
+}
+
+.sala__titulo {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+.sala__titulo:focus {
+  outline: none;
+}
+
+/* QR y código */
+.sala__union {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(20px, 4vw, 48px);
+}
+
+.sala__qr {
+  width: clamp(160px, 22vw, 240px);
+  height: auto;
+  border-radius: var(--radio);
+  background: #fff;
+}
+
+.sala__datos {
+  max-width: 420px;
+  text-align: left;
+}
+
+.sala__datos p {
+  margin: 0 0 8px;
+}
+
+.sala__etiqueta {
+  color: var(--texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.sala__codigo {
+  font-size: clamp(3rem, 8vw, 5.5rem);
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sala__url {
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+
+.sala__instrucciones {
+  color: var(--texto-suave);
+}
+
+/* Puestos de jugadores */
+.sala__subtitulo {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+}
+
+.sala__contador {
+  color: var(--texto-suave);
+}
+
+.sala__jugadores {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  width: 100%;
+  max-width: 800px;
+}
+
+.jugador {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+}
+
+.jugador__aro {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 6px solid var(--color-jugador);
+}
+
+.jugador__nombre {
+  font-size: 1.15rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.jugador--libre {
+  border-style: dashed;
+  color: var(--texto-suave);
+}
+
+.jugador--libre .jugador__aro {
+  border: 2px dashed var(--borde);
+}

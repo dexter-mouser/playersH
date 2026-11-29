@@ -9,6 +9,22 @@ export const general = {
     control: '/control',
   },
 
+  // Reglas de la sala
+  sala: {
+    maxJugadores: 4,
+    longitudCodigo: 4,
+    letrasCodigo: 'ABCDEFGHJKLMNPQRSTUVWXYZ', // Sin I ni O para no confundir con 1 y 0
+    longitudMaxNombre: 12,
+  },
+
+  // Colores que puede elegir cada jugador
+  colores: [
+    { id: 'rojo', nombre: 'Rojo', hex: '#e5484d' },
+    { id: 'azul', nombre: 'Azul', hex: '#3e8ef7' },
+    { id: 'verde', nombre: 'Verde', hex: '#30a46c' },
+    { id: 'amarillo', nombre: 'Amarillo', hex: '#f5d90a' },
+  ],
+
   // Módulos del servidor que se cargan al arrancar (nombre de carpeta en servidor/modulos)
-  modulosActivos: [],
+  modulosActivos: ['salas'],
 };

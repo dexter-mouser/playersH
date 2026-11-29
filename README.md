@@ -21,15 +21,17 @@ El puerto se cambia con la variable de entorno `PUERTO`.
 ## Estructura
 ```
 config/
-  general.js           Constantes globales (puerto, rutas, módulos activos)
+  general.js           Constantes globales (puerto, rutas, reglas de sala, colores, módulos activos)
 servidor/
   index.js             Arranque
   nucleo/              Servidor HTTP + Socket.IO, carga de módulos, IP local
-  modulos/             Una funcionalidad por carpeta (salas, jugadores…)
+  modulos/salas/       Crear salas, código y QR, entrada de jugadores, validación
 publico/
-  anfitrion/           Vista del PC: inicio, sala y lobby
-  control/             Vista del celular: entrada y mando
-  nucleo/servicios/    Código compartido entre las dos vistas
+  anfitrion/           Vista del PC: inicio y sala
+  control/             Vista del celular: entrada
+  nucleo/base.css      Estilos base compartidos
+  nucleo/servicios/    Bus de eventos, carga de módulos y conexión Socket.IO
+  404.html             Página de error
 docs/                  Documentación por tema
 ```
 
@@ -39,5 +41,11 @@ docs/                  Documentación por tema
 - `GET /estado` responde `{ "estado": "ok" }` para comprobar que el servidor está en marcha. Cualquier ruta desconocida devuelve `publico/404.html`.
 - En el navegador, cada vista (`anfitrion`, `control`) tiene su `app.js` (arranque) y su `config.js` (módulos activos y textos). Sus módulos viven en `modulos/<nombre>/modulo.js` y se comunican solo por el bus de eventos de `publico/nucleo/servicios/eventos.js`.
 
-## Vista anfitrión
-- **Inicio:** fondo negro, título y menú con «Crear sala». Se maneja con teclado (Tab y Enter) o ratón. Al elegir, emite el evento `inicio:crear-sala`.
+## Flujo de una partida
+1. **Inicio (PC):** fondo negro, título y menú «Crear sala», con teclado (Tab y Enter) o ratón.
+2. **Sala (PC):** muestra un QR, el código de 4 letras, la dirección del control y 4 puestos de jugador.
+3. **Entrada (celular):** el QR abre el control con el código ya puesto; si no, se escribe a mano. El jugador escribe su nombre (1 a 12 caracteres) y elige un color libre.
+4. Al entrar, el puesto aparece en el PC con un aro de su color. Máximo 4 jugadores.
+5. Si un jugador se desconecta, sale de la sala. Si el anfitrión se desconecta, la sala se cierra y los celulares vuelven al formulario.
+
+Los eventos entre vistas y servidor están en [docs/eventos.md](docs/eventos.md).
