@@ -1,0 +1,36 @@
+/* CSS general de la vista anfitrión */
+:root {
+  color-scheme: dark;
+  --fondo: #000;
+  --fondo-resaltado: #1a1a1a;
+  --texto: #f2f2f2;
+  --borde: #6b6b6b;
+  --foco: #fff;
+  --radio: 8px;
+  font-family: system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+/* Contenedor centrado con límites fijos */
+.contenedor {
+  min-width: 320px;
+  max-width: 1200px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 48px);
+  display: grid;
+  place-items: center;
+}

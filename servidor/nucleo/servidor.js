@@ -22,5 +22,10 @@ export function crearServidor(config) {
   app.get('/', (peticion, respuesta) => respuesta.redirect(config.rutas.anfitrion));
   app.get('/estado', (peticion, respuesta) => respuesta.json({ estado: 'ok' }));
 
+  // Cualquier otra ruta: página 404
+  app.use((peticion, respuesta) => {
+    respuesta.status(404).sendFile(path.join(carpetaPublica, '404.html'));
+  });
+
   return { app, http, io };
 }
