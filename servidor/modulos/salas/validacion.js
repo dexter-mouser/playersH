@@ -18,3 +18,8 @@ export function normalizarNombre(valor, config) {
 export function esColorValido(valor, config) {
   return typeof valor === 'string' && config.colores.some((color) => color.id === valor);
 }
+
+// El token lo genera el servidor (UUID); aquí solo se comprueba que sea un texto corto
+export function normalizarToken(valor) {
+  return typeof valor === 'string' && valor.length >= 8 && valor.length <= 64 ? valor : null;
+}

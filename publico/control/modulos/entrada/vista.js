@@ -1,16 +1,12 @@
 // Construcción del formulario de entrada y de la pantalla "dentro"
-function crearElemento(etiqueta, clase, texto) {
-  const elemento = document.createElement(etiqueta);
-  if (clase) elemento.className = clase;
-  if (texto !== undefined) elemento.textContent = texto;
-  return elemento;
-}
+import { crearElemento } from '/nucleo/servicios/dom.js';
 
 function crearCampo({ id, etiqueta, entrada }) {
   const campo = crearElemento('div', 'campo');
   const label = crearElemento('label', 'campo__etiqueta', etiqueta);
   label.htmlFor = id;
   const error = crearElemento('p', 'campo__error');
+  error.setAttribute('role', 'alert');
   error.id = `${id}-error`;
   entrada.id = id;
   entrada.className = 'campo__entrada';
@@ -42,6 +38,7 @@ export function crearFormulario({ textos, longitudCodigo, longitudMaxNombre }, c
   grupoColor.append(crearElemento('legend', 'campo__etiqueta', textos.leyendaColor));
   const opcionesColor = crearElemento('div', 'colores__opciones');
   const errorColor = crearElemento('p', 'campo__error');
+  errorColor.setAttribute('role', 'alert');
   errorColor.id = 'entrada-color-error';
   grupoColor.setAttribute('aria-describedby', errorColor.id);
   grupoColor.append(opcionesColor, errorColor);
@@ -62,6 +59,7 @@ export function crearFormulario({ textos, longitudCodigo, longitudMaxNombre }, c
     boton,
     estado,
     opcionesColor,
+    campos: { codigo, nombre, color: grupoColor },
     errores: { codigo: campoCodigo.error, nombre: campoNombre.error, color: errorColor },
   };
 }

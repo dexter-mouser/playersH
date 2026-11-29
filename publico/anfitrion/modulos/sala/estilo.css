@@ -165,3 +165,21 @@
 .jugador--libre .jugador__aro {
   border: 2px dashed var(--borde);
 }
+
+/* Jugador desconectado: conserva el puesto en gris */
+.jugador--desconectado .jugador__aro {
+  opacity: 0.4;
+}
+
+.jugador--desconectado .jugador__nombre {
+  color: var(--texto-suave);
+}
+
+.jugador--desconectado .jugador__punto {
+  display: none;
+}
+
+.jugador--desconectado .jugador__estado {
+  color: var(--texto-suave);
+  font-style: italic;
+}
