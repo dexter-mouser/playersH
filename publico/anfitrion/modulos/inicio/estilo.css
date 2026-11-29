@@ -1,0 +1,66 @@
+/* Pantalla de inicio */
+.inicio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(24px, 6vh, 64px);
+  text-align: center;
+}
+
+.inicio__titulo {
+  margin: 0;
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.inicio__estado {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--error);
+}
+
+/* Menú */
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.menu__opcion {
+  min-width: 240px;
+  padding: 14px 28px;
+  font: inherit;
+  font-size: clamp(1.1rem, 2vw, 1.5rem);
+  color: var(--texto);
+  background: transparent;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+}
+
+.menu__opcion:hover {
+  background: var(--fondo-resaltado);
+  border-color: var(--texto);
+}
+
+.menu__opcion:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 4px;
+}
+
+.menu__opcion:active {
+  transform: scale(0.98);
+}
+
+.menu__opcion:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu__opcion {
+    transition: none;
+  }
+}
