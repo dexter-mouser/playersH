@@ -16,6 +16,7 @@ export default {
       raiz.replaceChildren(vista.elemento);
       vista.titulo.focus();
       socket.on('sala:actualizada', ({ jugadores }) => vista.mostrarJugadores(jugadores));
+      socket.on('jugador:entrada', (entrada) => vista.mostrarEntrada(entrada));
       eventos.emitir('sala:creada', { codigo: respuesta.codigo });
     });
   },
@@ -73,14 +74,26 @@ function crearVista({ codigo, urlControl, qr, maxJugadores, colores }, textos) {
     lista.replaceChildren(...puestos);
   }
 
+  // Prueba del mando: el punto sigue al joystick y el puesto se ilumina con A o B
+  function mostrarEntrada({ id, x, y, a, b }) {
+    const puesto = lista.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    if (!puesto) return;
+    puesto.style.setProperty('--x', x);
+    puesto.style.setProperty('--y', y);
+    puesto.classList.toggle('jugador--pulsando', a || b);
+  }
+
   mostrarJugadores([]);
-  return { elemento, titulo, mostrarJugadores };
+  return { elemento, titulo, mostrarJugadores, mostrarEntrada };
 }
 
 function crearPuesto(jugador, hexPorColor) {
   const puesto = crearElemento('li', 'jugador');
+  puesto.dataset.id = jugador.id;
   puesto.style.setProperty('--color-jugador', hexPorColor.get(jugador.color));
-  puesto.append(crearElemento('span', 'jugador__aro'), crearElemento('span', 'jugador__nombre', jugador.nombre));
+  const aro = crearElemento('span', 'jugador__aro');
+  aro.append(crearElemento('span', 'jugador__punto'));
+  puesto.append(aro, crearElemento('span', 'jugador__nombre', jugador.nombre));
   return puesto;
 }
 

@@ -102,6 +102,28 @@
   border: 6px solid var(--color-jugador);
 }
 
+.jugador__aro {
+  display: grid;
+  place-items: center;
+}
+
+.jugador__punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-jugador);
+  translate: calc(var(--x, 0) * 14px) calc(var(--y, 0) * 14px);
+}
+
+.jugador--libre .jugador__punto {
+  display: none;
+}
+
+.jugador--pulsando {
+  border-color: var(--color-jugador);
+  background: var(--fondo-resaltado);
+}
+
 .jugador__nombre {
   font-size: 1.15rem;
   font-weight: 600;

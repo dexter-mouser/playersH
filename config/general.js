@@ -25,6 +25,11 @@ export const general = {
     { id: 'amarillo', nombre: 'Amarillo', hex: '#f5d90a' },
   ],
 
+  // Entrada del mando: el celular envía unas 30 veces por segundo; se descarta lo que llegue más rápido
+  mando: {
+    intervaloMinimoMs: 15,
+  },
+
   // Módulos del servidor que se cargan al arrancar (nombre de carpeta en servidor/modulos)
-  modulosActivos: ['salas'],
+  modulosActivos: ['salas', 'mando'],
 };

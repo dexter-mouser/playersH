@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { obtenerIpLocal } from '../../nucleo/red.js';
+import { canalSala as canal, canalAnfitrion } from '../../nucleo/canales.js';
 import { crearRegistroSalas } from './salas.js';
 import { normalizarCodigo, normalizarNombre, esColorValido } from './validacion.js';
 
@@ -13,8 +14,6 @@ export default {
   },
 };
 
-const canal = (codigo) => `sala:${codigo}`;
-
 function responder(ack, datos) {
   if (typeof ack === 'function') ack(datos);
 }
@@ -27,7 +26,7 @@ function registrarEventos({ socket, io, registro, config }) {
     const sala = registro.crear(socket.id);
     socket.data.rol = 'anfitrion';
     socket.data.codigoSala = sala.codigo;
-    socket.join(canal(sala.codigo));
+    socket.join([canal(sala.codigo), canalAnfitrion(sala.codigo)]);
 
     const urlControl = `http://${obtenerIpLocal()}:${config.puerto}${config.rutas.control}/?sala=${sala.codigo}`;
     try {
@@ -61,7 +60,8 @@ function registrarEventos({ socket, io, registro, config }) {
 
   // Control: entrar a la sala con nombre y color
   socket.on('sala:unirse', (datos, ack) => {
-    if (socket.data.codigoSala) return responder(ack, { ok: false, error: 'ya-en-sala' });
+    // Si su sala anterior ya se cerró, puede entrar a otra
+    if (registro.obtener(socket.data.codigoSala)) return responder(ack, { ok: false, error: 'ya-en-sala' });
 
     const sala = buscarSala(datos, registro, config);
     if (!sala) return responder(ack, { ok: false, error: 'no-existe' });
