@@ -14,7 +14,7 @@ export function crearRegistroSalas(config) {
   }
 
   function crear(idAnfitrion) {
-    const sala = { codigo: generarCodigo(), idAnfitrion, jugadores: new Map() };
+    const sala = { codigo: generarCodigo(), idAnfitrion, estado: 'espera', temporizadorCuenta: null, jugadores: new Map() };
     salas.set(sala.codigo, sala);
     return sala;
   }
@@ -31,7 +31,7 @@ export function crearRegistroSalas(config) {
   function unir(sala, id, { nombre, color }) {
     if (estaLlena(sala)) return { error: 'llena' };
     if (!coloresLibres(sala).includes(color)) return { error: 'color-ocupado' };
-    const jugador = { id, nombre, color };
+    const jugador = { id, nombre, color, listo: false };
     sala.jugadores.set(id, jugador);
     return { jugador };
   }

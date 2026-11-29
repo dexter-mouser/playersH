@@ -1,20 +1,23 @@
 import { socket } from '/nucleo/servicios/conexion.js';
 import { crearJoystick, capturarPuntero } from '/control/modulos/mando/joystick.js';
+import { iniciarListo } from '/control/modulos/mando/listo.js';
 
-// Mando del celular: joystick a la izquierda y botones A/B a la derecha
+// Mando del celular: joystick a la izquierda; botones A/B y Y (Listo) a la derecha
 export default {
   nombre: 'mando',
 
   iniciar({ raiz, eventos, configuracion }) {
-    eventos.escuchar('entrada:unido', ({ jugador, color }) => {
+    eventos.escuchar('entrada:unido', ({ jugador, color, estado }) => {
       const vista = crearVista(configuracion.textos, jugador, color);
       raiz.replaceChildren(vista.elemento);
       document.body.classList.add('modo-mando');
       const temporizador = iniciarEnvio(vista, configuracion.mando);
+      const limpiarListo = iniciarListo(vista, configuracion.textos, estado);
 
       // Si el anfitrión cierra la sala, se deja de enviar (la entrada vuelve a mostrar su formulario)
       socket.once('sala:cerrada', () => {
         clearInterval(temporizador);
+        limpiarListo();
         document.body.classList.remove('modo-mando');
       });
     });
@@ -51,13 +54,18 @@ function crearVista(textos, jugador, color) {
   const perilla = crearElemento('div', 'joystick__perilla');
   joystick.append(perilla);
 
+  const estado = crearElemento('p', 'mando__estado');
+  estado.setAttribute('aria-live', 'polite');
+
   const botones = crearElemento('div', 'mando__botones');
   const botonA = crearBoton('A');
   const botonB = crearBoton('B');
-  botones.append(botonB, botonA);
+  const botonY = crearBoton('Y');
+  botonY.setAttribute('aria-label', textos.botonListo);
+  botones.append(botonY, botonB, botonA);
 
-  elemento.append(aviso, cabecera, joystick, botones);
-  return { elemento, joystick, perilla, botonA, botonB };
+  elemento.append(aviso, cabecera, estado, joystick, botones);
+  return { elemento, joystick, perilla, botonA, botonB, botonY, estado };
 }
 
 // Envía la entrada a ritmo fijo; en reposo solo manda un último estado vacío

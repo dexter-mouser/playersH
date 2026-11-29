@@ -15,6 +15,7 @@ export const general = {
     longitudCodigo: 4,
     letrasCodigo: 'ABCDEFGHJKLMNPQRSTUVWXYZ', // Sin I ni O para no confundir con 1 y 0
     longitudMaxNombre: 12,
+    segundosCuenta: 5,
   },
 
   // Colores que puede elegir cada jugador
@@ -30,6 +31,15 @@ export const general = {
     intervaloMinimoMs: 15,
   },
 
+  // Mundo isométrico; distancias en baldosas
+  mundo: {
+    baldosas: 8,
+    velocidad: 2.5, // baldosas por segundo con el joystick al máximo
+    radioPersonaje: 0.3,
+    ticksPorSegundo: 60,
+    envioPorSegundo: 20,
+  },
+
   // Módulos del servidor que se cargan al arrancar (nombre de carpeta en servidor/modulos)
-  modulosActivos: ['salas', 'mando'],
+  modulosActivos: ['salas', 'mando', 'mundo'],
 };
