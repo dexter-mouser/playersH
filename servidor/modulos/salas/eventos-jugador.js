@@ -1,13 +1,14 @@
 import { datosPublicos } from './salas.js';
 import { normalizarNombre, normalizarToken, esColorValido } from './validacion.js';
 import { revisarCuenta } from './cuenta.js';
-import { responder, buscarSala, vincularJugador, respuestaJugador, notificarCambios } from './comunes.js';
+import { responder, buscarSala, vincularJugador, respuestaJugador, notificarCambios, estaBloqueado } from './comunes.js';
 
 // Control: consultar si una sala existe y qué colores quedan
 export function consultarSala(socket, contexto, datos, ack) {
   const { registro, config } = contexto;
   const sala = buscarSala(datos, registro, config);
   if (!sala) return responder(ack, { ok: false, error: 'no-existe' });
+  if (estaBloqueado(sala, socket)) return responder(ack, { ok: false, error: 'expulsado' });
   if (registro.estaLlena(sala)) return responder(ack, { ok: false, error: 'llena' });
   responder(ack, {
     ok: true,
@@ -25,6 +26,7 @@ export function unirseSala(socket, contexto, datos, ack) {
 
   const sala = buscarSala(datos, registro, config);
   if (!sala) return responder(ack, { ok: false, error: 'no-existe' });
+  if (estaBloqueado(sala, socket)) return responder(ack, { ok: false, error: 'expulsado' });
 
   const nombre = normalizarNombre(datos?.nombre, config);
   if (!nombre) return responder(ack, { ok: false, error: 'nombre-invalido' });

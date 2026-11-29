@@ -24,6 +24,7 @@ export default {
       alPerder: (error) => acciones.volverAlFormulario('', error),
     });
     socket.on('sala:cerrada', () => acciones.volverAlFormulario('', 'sala-cerrada'));
+    socket.on('sala:expulsado', () => acciones.volverAlFormulario('', 'expulsado'));
   },
 };
 

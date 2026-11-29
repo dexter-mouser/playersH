@@ -15,6 +15,7 @@ export function buscarSala(datos, registro, config) {
 // Asocia el socket al jugador (nuevo o recuperado) y lo mete en el canal de la sala
 export function vincularJugador(socket, sala, jugador) {
   jugador.socketId = socket.id;
+  jugador.ip = socket.handshake.address; // Para impedir que vuelva si lo expulsan
   socket.data.rol = 'jugador';
   socket.data.codigoSala = sala.codigo;
   socket.data.jugadorId = jugador.id;
@@ -31,6 +32,11 @@ export function respuestaJugador(sala, jugador, config) {
     colores: config.colores,
     estado: sala.estado,
   };
+}
+
+// Un jugador expulsado no puede volver a esa sala desde el mismo dispositivo (misma IP en la red local)
+export function estaBloqueado(sala, socket) {
+  return sala.bloqueadas.has(socket.handshake.address);
 }
 
 export function notificarCambios({ io, registro }, sala) {

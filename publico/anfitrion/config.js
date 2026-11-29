@@ -17,6 +17,9 @@ export const configuracion = {
     listo: 'Listo',
     esperando: 'Esperando',
     desconectado: 'Desconectado',
+    expulsar: 'Expulsar',
+    confirmarExpulsar: '¿Seguro? Expulsar',
+    etiquetaExpulsar: 'Expulsar a {nombre}',
     // Mensajes pre hechos, en el orden de la rueda: arriba, derecha, abajo, izquierda
     mensajes: ['¡Hola!', '¡Vamos!', 'Jaja', 'Adiós'],
     tituloMundo: 'Sala',
