@@ -11,6 +11,7 @@ Todas las peticiones usan acuse (`emitWithAck`) y responden `{ ok: true, ... }` 
 | `sala:unirse` | control | `{ codigo, nombre, color }` | `{ codigo, jugador, token, colores, estado }` |
 | `sala:reconectar` | control | `{ codigo, token }` | igual que `sala:unirse` |
 | `jugador:listo` | control (botón Y antes de empezar) | `{ listo }` | `{ listo }` |
+| `sala:expulsar` | anfitrión (solo antes de empezar) | `{ id }` | `{}` |
 
 `jugador` son los datos públicos `{ id, nombre, color, listo, conectado }`. El `token` solo lo recibe su propio celular, que lo guarda en `localStorage` para reconectar.
 
@@ -23,6 +24,7 @@ Avisos del servidor (sin acuse), al canal de la sala:
 | `sala:cuenta-cancelada` | — | Alguien quita Listo, entra, sale o se desconecta durante la cuenta |
 | `sala:empieza` | — | Termina la cuenta: el anfitrión pasa a la sala isométrica |
 | `sala:cerrada` | — | Se desconecta el anfitrión |
+| `sala:expulsado` | — | Solo al celular expulsado: vuelve al formulario y su dispositivo (IP) no puede volver a esa sala |
 
 Estados de la sala: `espera` → `cuenta` → `jugando`. En `jugando` ya no se usa Listo (`ya-empezo`) y quien entra aparece directo en el mundo.
 
@@ -69,7 +71,7 @@ Controles en la sala:
 
 Mensajes (en `publico/anfitrion/config.js`): arriba «¡Hola!», derecha «¡Vamos!», abajo «Jaja», izquierda «Adiós».
 
-Errores posibles: `no-existe`, `llena`, `nombre-invalido`, `color-invalido`, `color-ocupado`, `ya-en-sala`, `ya-empezo`, `sesion-perdida`, `interno`. El cliente añade `sin-conexion` si no hay respuesta en 5 s.
+Errores posibles: `no-existe`, `llena`, `nombre-invalido`, `color-invalido`, `color-ocupado`, `ya-en-sala`, `ya-empezo`, `sesion-perdida`, `expulsado`, `interno`. El cliente añade `sin-conexion` si no hay respuesta en 5 s.
 
 El servidor valida todo lo que recibe: el código (4 letras de `config/general.js`, sin I ni O), el nombre (sin caracteres de control, 1 a 12), el color (uno de la lista), el token y la entrada del mando.
 

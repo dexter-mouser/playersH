@@ -46,6 +46,7 @@ export const configuracion = {
       'ya-en-sala': 'Ya estás dentro de una sala.',
       'sin-conexion': 'No hay conexión con el servidor. Inténtalo de nuevo.',
       'sala-cerrada': 'El anfitrión cerró la sala.',
+      expulsado: 'El anfitrión te sacó de esta sala.',
       'sesion-perdida': 'Pasó demasiado tiempo desconectado. Vuelve a entrar.',
       interno: 'Algo falló. Inténtalo de nuevo.',
     },

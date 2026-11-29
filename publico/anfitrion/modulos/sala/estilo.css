@@ -130,6 +130,44 @@
   overflow-wrap: anywhere;
 }
 
+/* Botón de expulsar (dos pasos) */
+.jugador__expulsar {
+  min-height: 44px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--texto);
+  background: transparent;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
+.jugador__expulsar:hover {
+  border-color: var(--texto);
+  background: var(--fondo-resaltado);
+}
+
+.jugador__expulsar:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.jugador__expulsar:active {
+  transform: scale(0.97);
+}
+
+.jugador__expulsar:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.jugador__expulsar--confirmar {
+  color: var(--fondo);
+  background: var(--error);
+  border-color: var(--error);
+}
+
 .jugador__estado {
   font-size: 0.9rem;
   color: var(--texto-suave);

@@ -1,6 +1,7 @@
 import { socket, pedir } from '/nucleo/servicios/conexion.js';
 import { crearElemento } from '/nucleo/servicios/dom.js';
 import { crearAnunciador } from '/nucleo/servicios/anunciador.js';
+import { crearBotonExpulsar } from '/anfitrion/modulos/sala/expulsar.js';
 
 // Sala del anfitrión: muestra QR, código y los puestos de jugadores
 export default {
@@ -147,7 +148,7 @@ function crearPuesto(jugador, hexPorColor, textos) {
   const aro = crearElemento('span', 'jugador__aro');
   aro.append(crearElemento('span', 'jugador__punto'));
   const estado = crearElemento('span', 'jugador__estado', textoDeEstado(jugador, textos));
-  puesto.append(aro, crearElemento('span', 'jugador__nombre', jugador.nombre), estado);
+  puesto.append(aro, crearElemento('span', 'jugador__nombre', jugador.nombre), estado, crearBotonExpulsar(jugador, textos));
   return puesto;
 }
 

@@ -26,7 +26,7 @@ export const general = {
     maxSocketsPorIp: 8,
     eventosPorVentana: 10, // Eventos con acuse permitidos por socket en cada ventana
     ventanaEventosMs: 1000,
-    eventosLimitados: ['sala:crear', 'sala:consultar', 'sala:unirse', 'sala:reconectar', 'jugador:listo'],
+    eventosLimitados: ['sala:crear', 'sala:consultar', 'sala:unirse', 'sala:reconectar', 'jugador:listo', 'sala:expulsar'],
   },
 
   // Detección de desconexión de Socket.IO (latido)
