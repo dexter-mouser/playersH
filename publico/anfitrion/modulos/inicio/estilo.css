@@ -3,64 +3,81 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(24px, 6vh, 64px);
+  gap: var(--espacio-6);
   text-align: center;
 }
 
-.inicio__titulo {
-  margin: 0;
-  font-size: clamp(2.5rem, 7vw, 5rem);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+.inicio__cabecera {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-3);
 }
 
-.inicio__estado {
-  min-height: 1.5em;
+.inicio__logo {
+  width: clamp(120px, 18vw, 200px);
+  height: auto;
+}
+
+/* Logo: letras claras con sombra dura de contorno */
+.inicio__titulo {
   margin: 0;
-  color: var(--error);
+  font-family: var(--fuente-pixel);
+  font-size: clamp(var(--texto-4xl), 10vw, 6rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-texto);
+  text-shadow:
+    4px 4px 0 var(--color-contorno),
+    -2px 0 0 var(--color-contorno),
+    2px 0 0 var(--color-contorno),
+    0 -2px 0 var(--color-contorno),
+    0 2px 0 var(--color-contorno);
 }
 
 /* Menú */
-.menu {
+.inicio__menu {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  align-items: stretch;
+  gap: var(--espacio-3);
+  min-width: min(100%, 320px);
+  padding: var(--espacio-5);
 }
 
-.menu__opcion {
-  min-width: 240px;
-  padding: 14px 28px;
-  font: inherit;
-  font-size: clamp(1.1rem, 2vw, 1.5rem);
-  color: var(--texto);
-  background: transparent;
-  border: 2px solid var(--borde);
-  border-radius: var(--radio);
-  cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s, transform 0.1s;
+.inicio__boton {
+  font-size: var(--texto-xl);
+  padding-block: var(--espacio-3);
 }
 
-.menu__opcion:hover {
-  background: var(--fondo-resaltado);
-  border-color: var(--texto);
+/* Botón ocupado (aria-disabled): se ve apagado y no reacciona al ratón */
+.inicio__boton[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: progress;
+  transform: none;
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--color-acento) 60%, white),
+    var(--sombra-dura);
 }
 
-.menu__opcion:focus-visible {
-  outline: 3px solid var(--foco);
-  outline-offset: 4px;
+.inicio__boton.boton--principal[aria-disabled='true'] {
+  background: var(--color-acento);
 }
 
-.menu__opcion:active {
-  transform: scale(0.98);
+.inicio__estado {
+  justify-content: center;
+  max-width: 28ch;
+  margin-inline: auto;
 }
 
-.menu__opcion:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.inicio__ayuda {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-sm);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .menu__opcion {
-    transition: none;
-  }
+/* 404 */
+.inicio__texto {
+  margin: 0;
+  color: var(--color-texto-secundario);
 }

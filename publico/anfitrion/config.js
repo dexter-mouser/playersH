@@ -6,10 +6,13 @@ export const configuracion = {
     crearSala: 'Crear sala',
     creandoSala: 'Creando sala…',
     errorCrearSala: 'No se pudo crear la sala. Revisa que el servidor siga en marcha.',
-    tituloSala: 'Únete a la sala',
+    tituloSala: 'Únete',
+    ayudaInicio: 'Usa Enter o haz clic',
+    altLogo: 'Baldosa isométrica de madera',
     etiquetaCodigo: 'Código',
     instruccionesSala: 'Escanea el QR con el celular o abre la dirección y escribe el código.',
     jugadores: 'Jugadores',
+    contadorJugadores: '{cantidad} de {maximo} jugadores',
     puestoLibre: 'Libre',
     altQr: 'Código QR para entrar a la sala',
     avisoListo: 'Cuando todos pulsen Y en el celular, empieza la sala.',
@@ -28,18 +31,23 @@ export const configuracion = {
     esquinaUnirse: 'Código para unirse a la sala',
     anuncios: {
       entro: '{nombre} entró',
-      listo: '{nombre} está listo',
+      listo: '{nombre} marcó Listo',
       desconectado: '{nombre} se desconectó',
       volvio: '{nombre} volvió',
       dice: '{nombre} dice: {mensaje}',
+      confirmarExpulsar: '¿Seguro? Expulsar a {nombre}',
       cuenta: 'Empieza en {segundos}',
       cuentaCancelada: 'Cuenta atrás cancelada',
     },
   },
+  // Tiempo (ms) que espera la confirmación de «Expulsar» antes de cancelarse
+  esperaConfirmacionExpulsarMs: 8000,
   // Suavizado del movimiento recibido: retraso de dibujo (ms) y estados guardados
   interpolacion: { retrasoMs: 100, maximoEstados: 30 },
   // Tamaños de los códigos QR en píxeles
   tamanoQr: { sala: 240, esquina: 96 },
-  // Pasos: radianes por segundo, movimiento mínimo para contar como caminar y salto máximo entre cuadros
-  pasos: { velocidadFase: 12, movimientoMinimo: 0.0005, segundosMaximosCuadro: 0.1 },
+  // Vista previa del personaje en cada puesto (px): lienzo, ancho de baldosa y margen bajo los pies
+  vistaPrevia: { ancho: 120, alto: 144, escala: 100, margenPies: 16 },
+  // Movimiento mínimo (baldosas por cuadro) para considerar que un personaje camina
+  pasos: { movimientoMinimo: 0.0005 },
 };

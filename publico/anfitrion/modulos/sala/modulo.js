@@ -1,7 +1,7 @@
 import { socket, pedir } from '/nucleo/servicios/conexion.js';
 import { crearElemento } from '/nucleo/servicios/dom.js';
-import { crearAnunciador } from '/nucleo/servicios/anunciador.js';
-import { crearBotonExpulsar } from '/anfitrion/modulos/sala/expulsar.js';
+import { crearAnunciador, rellenar } from '/nucleo/servicios/anunciador.js';
+import { reconciliarPuestos } from '/anfitrion/modulos/sala/puestos.js';
 
 // Sala del anfitrión: muestra QR, código y los puestos de jugadores
 export default {
@@ -15,7 +15,6 @@ export default {
         return;
       }
 
-      const { textos } = configuracion;
       const vista = crearVista(respuesta, configuracion);
       raiz.replaceChildren(vista.elemento);
       vista.titulo.focus();
@@ -33,87 +32,93 @@ export default {
       // Al empezar, el módulo mundo toma la pantalla
       socket.on('sala:empieza', () => {
         vista.cancelarCuenta();
-        const { codigo, qr, colores, baldosas, bloques } = respuesta;
-        eventos.emitir('sala:empezada', { codigo, qr, colores, baldosas, bloques, jugadores });
+        const { codigo, qr, colores, baldosas, bloques, aspecto } = respuesta;
+        eventos.emitir('sala:empezada', {
+          codigo,
+          qr,
+          colores,
+          baldosas,
+          bloques,
+          jugadores,
+          opcionesAspecto: aspecto,
+        });
       });
       eventos.emitir('sala:creada', { codigo: respuesta.codigo });
     });
   },
 };
 
-function crearVista({ codigo, urlControl, qr, maxJugadores, colores }, { textos, tamanoQr }) {
+function crearVista(respuesta, configuracion) {
+  const { textos } = configuracion;
   const elemento = crearElemento('section', 'sala');
-  elemento.setAttribute('aria-labelledby', 'sala-titulo');
+  const { region, anunciar } = crearAnunciador(textos.anuncios);
+  const union = crearPanelUnion(respuesta, configuracion);
+  const jugadores = crearPanelJugadores(respuesta, configuracion, anunciar);
+  const cuenta = crearPanelCuenta(textos, anunciar);
+  elemento.append(union.elemento, jugadores.elemento, cuenta.elemento, region);
 
-  const titulo = crearElemento('h1', 'sala__titulo', textos.tituloSala);
-  titulo.id = 'sala-titulo';
+  jugadores.mostrar([]);
+  return {
+    elemento,
+    titulo: union.titulo,
+    mostrarJugadores: jugadores.mostrar,
+    mostrarEntrada: jugadores.mostrarEntrada,
+    iniciarCuenta: cuenta.iniciar,
+    cancelarCuenta: cuenta.cancelar,
+  };
+}
+
+// Panel izquierdo: QR, código y dirección
+function crearPanelUnion({ codigo, urlControl, qr }, { textos, tamanoQr }) {
+  const elemento = crearElemento('div', 'panel sala__union');
+  const titulo = crearElemento('h1', 'panel__titulo sala__titulo', textos.tituloSala);
   titulo.tabIndex = -1;
-
-  // QR y código
-  const union = crearElemento('div', 'sala__union');
+  const marcoQr = crearElemento('div', 'sala__marco-qr');
   const imagenQr = crearElemento('img', 'sala__qr');
   imagenQr.src = qr;
   imagenQr.alt = `${textos.altQr} ${codigo}`;
   imagenQr.width = tamanoQr.sala;
   imagenQr.height = tamanoQr.sala;
-
-  const datos = crearElemento('div', 'sala__datos');
-  datos.append(
+  marcoQr.append(imagenQr);
+  elemento.append(
+    titulo,
+    marcoQr,
     crearElemento('p', 'sala__etiqueta', textos.etiquetaCodigo),
     crearElemento('p', 'sala__codigo', codigo),
     crearElemento('p', 'sala__url', urlControl),
     crearElemento('p', 'sala__instrucciones', textos.instruccionesSala),
   );
-  union.append(imagenQr, datos);
+  return { elemento, titulo };
+}
 
-  // Puestos de jugadores
-  const subtitulo = crearElemento('h2', 'sala__subtitulo');
-  const contador = crearElemento('span', 'sala__contador');
-  contador.setAttribute('aria-live', 'polite');
-  subtitulo.append(`${textos.jugadores} `, contador);
+// Panel derecho: puestos de jugadores, con el contador fuera del título
+function crearPanelJugadores({ maxJugadores, colores, aspecto }, { textos, vistaPrevia, esperaConfirmacionExpulsarMs }, anunciar) {
+  const elemento = crearElemento('div', 'panel sala__panel-jugadores');
+  const cabecera = crearElemento('div', 'sala__cabecera');
+  const subtitulo = crearElemento('h2', 'panel__titulo sala__subtitulo', textos.jugadores);
+  subtitulo.tabIndex = -1;
+  const contador = crearElemento('p', 'sala__contador');
+  cabecera.append(subtitulo, contador);
   const lista = crearElemento('ul', 'sala__jugadores');
+  elemento.append(cabecera, lista);
 
-  // Aviso de Listo y cuenta atrás; el número cambia cada segundo y no se lee, lo anuncia la región viva
-  const aviso = crearElemento('p', 'sala__aviso', textos.avisoListo);
-  const { region, anunciar } = crearAnunciador(textos.anuncios);
-
-  elemento.append(titulo, union, subtitulo, lista, aviso, region);
-
-  const hexPorColor = new Map(colores.map((color) => [color.id, color.hex]));
-  let temporizadorCuenta = null;
-
+  const contexto = {
+    textos,
+    aspecto,
+    vistaPrevia,
+    anunciar,
+    esperaConfirmacionMs: esperaConfirmacionExpulsarMs,
+    hexPorColor: new Map(colores.map((color) => [color.id, color.hex])),
+    // Si el puesto con el foco sale, el foco pasa al título del panel
+    devolverFoco: () => subtitulo.focus(),
+  };
   let anteriores = new Map();
 
-  function mostrarJugadores(jugadores) {
+  function mostrar(jugadores) {
     anunciarCambios(anteriores, jugadores, anunciar);
     anteriores = new Map(jugadores.map((jugador) => [jugador.id, jugador]));
-    contador.textContent = `${jugadores.length}/${maxJugadores}`;
-    const puestos = Array.from({ length: maxJugadores }, (_, indice) => {
-      const jugador = jugadores[indice];
-      return jugador ? crearPuesto(jugador, hexPorColor, textos) : crearPuestoLibre(textos.puestoLibre);
-    });
-    lista.replaceChildren(...puestos);
-  }
-
-  function iniciarCuenta(segundos) {
-    let restantes = segundos;
-    aviso.classList.add('sala__aviso--cuenta');
-    aviso.setAttribute('aria-hidden', 'true');
-    anunciar('cuenta', { segundos });
-    aviso.textContent = `${textos.empiezaEn} ${restantes}`;
-    clearInterval(temporizadorCuenta);
-    temporizadorCuenta = setInterval(() => {
-      restantes -= 1;
-      if (restantes > 0) aviso.textContent = `${textos.empiezaEn} ${restantes}`;
-    }, 1000);
-  }
-
-  function cancelarCuenta(avisar = false) {
-    clearInterval(temporizadorCuenta);
-    aviso.classList.remove('sala__aviso--cuenta');
-    aviso.removeAttribute('aria-hidden');
-    if (avisar) anunciar('cuentaCancelada');
-    aviso.textContent = textos.avisoListo;
+    contador.textContent = rellenar(textos.contadorJugadores, { cantidad: jugadores.length, maximo: maxJugadores });
+    reconciliarPuestos(lista, jugadores, maxJugadores, contexto);
   }
 
   // Prueba del mando: el punto sigue al joystick y el puesto se ilumina con cualquier botón
@@ -125,8 +130,40 @@ function crearVista({ codigo, urlControl, qr, maxJugadores, colores }, { textos,
     puesto.classList.toggle('jugador--pulsando', Object.values(botones ?? {}).some(Boolean));
   }
 
-  mostrarJugadores([]);
-  return { elemento, titulo, mostrarJugadores, mostrarEntrada, iniciarCuenta, cancelarCuenta };
+  return { elemento, mostrar, mostrarEntrada };
+}
+
+// Aviso de Listo y cuenta atrás; el número cambia cada segundo y no se lee, lo anuncia la región viva
+function crearPanelCuenta(textos, anunciar) {
+  const elemento = crearElemento('div', 'panel sala__panel-aviso');
+  const aviso = crearElemento('p', 'sala__aviso', textos.avisoListo);
+  elemento.append(aviso);
+  let temporizador = null;
+
+  function iniciar(segundos) {
+    let restantes = segundos;
+    elemento.classList.add('sala__panel-aviso--cuenta');
+    aviso.classList.add('sala__aviso--cuenta');
+    aviso.setAttribute('aria-hidden', 'true');
+    anunciar('cuenta', { segundos });
+    aviso.textContent = `${textos.empiezaEn} ${restantes}`;
+    clearInterval(temporizador);
+    temporizador = setInterval(() => {
+      restantes -= 1;
+      if (restantes > 0) aviso.textContent = `${textos.empiezaEn} ${restantes}`;
+    }, 1000);
+  }
+
+  function cancelar(avisar = false) {
+    clearInterval(temporizador);
+    elemento.classList.remove('sala__panel-aviso--cuenta');
+    aviso.classList.remove('sala__aviso--cuenta');
+    aviso.removeAttribute('aria-hidden');
+    if (avisar) anunciar('cuentaCancelada');
+    aviso.textContent = textos.avisoListo;
+  }
+
+  return { elemento, iniciar, cancelar };
 }
 
 // Anuncia quién entra, queda listo, se desconecta o vuelve
@@ -139,31 +176,4 @@ function anunciarCambios(anteriores, jugadores, anunciar) {
     else if (!previo.conectado && jugador.conectado) anunciar('volvio', valores);
     else if (!previo.listo && jugador.listo) anunciar('listo', valores);
   });
-}
-
-function crearPuesto(jugador, hexPorColor, textos) {
-  const puesto = crearElemento('li', claseDePuesto(jugador));
-  puesto.dataset.id = jugador.id;
-  puesto.style.setProperty('--color-jugador', hexPorColor.get(jugador.color));
-  const aro = crearElemento('span', 'jugador__aro');
-  aro.append(crearElemento('span', 'jugador__punto'));
-  const estado = crearElemento('span', 'jugador__estado', textoDeEstado(jugador, textos));
-  puesto.append(aro, crearElemento('span', 'jugador__nombre', jugador.nombre), estado, crearBotonExpulsar(jugador, textos));
-  return puesto;
-}
-
-function claseDePuesto(jugador) {
-  if (!jugador.conectado) return 'jugador jugador--desconectado';
-  return jugador.listo ? 'jugador jugador--listo' : 'jugador';
-}
-
-function textoDeEstado(jugador, textos) {
-  if (!jugador.conectado) return textos.desconectado;
-  return jugador.listo ? textos.listo : textos.esperando;
-}
-
-function crearPuestoLibre(texto) {
-  const puesto = crearElemento('li', 'jugador jugador--libre');
-  puesto.append(crearElemento('span', 'jugador__aro'), crearElemento('span', 'jugador__nombre', texto));
-  return puesto;
 }

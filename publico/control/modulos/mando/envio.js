@@ -3,6 +3,7 @@ import { crearJoystick, capturarPuntero } from '/control/modulos/mando/joystick.
 
 // Teclas que activan un botón del mando (WCAG 2.1.1)
 const TECLAS_BOTON = [' ', 'Enter'];
+const CLASE_PULSADO = 'mando__boton--pulsado';
 
 // Enlaza un botón con el estado: puntero y teclado (Espacio/Enter)
 function enlazarBoton({ boton, tecla, estaActivo, estado, alCambiar, vibracionMs }) {
@@ -10,7 +11,7 @@ function enlazarBoton({ boton, tecla, estaActivo, estado, alCambiar, vibracionMs
     if (estado.botones[tecla] === pulsado) return;
     estado.botones[tecla] = pulsado;
     alCambiar();
-    boton.setAttribute('aria-pressed', String(pulsado));
+    boton.classList.toggle(CLASE_PULSADO, pulsado);
     if (pulsado) navigator.vibrate?.(vibracionMs);
   };
 
@@ -36,22 +37,15 @@ function enlazarBoton({ boton, tecla, estaActivo, estado, alCambiar, vibracionMs
   boton.addEventListener('blur', () => cambiar(false));
 }
 
-// Envía la entrada a ritmo fijo; al quedar en reposo repite el estado vacío varias veces
-// por si se pierde algún paquete volátil
-export function iniciarEnvio(vista, configuracionMando, modo) {
-  const { envioPorSegundo, vibracionMs, repeticionesReposo } = configuracionMando;
-  const estado = { x: 0, y: 0, botones: { a: false, b: false, x: false, y: false } };
-  let hayCambios = false;
-  let reposoPendiente = 0;
-  const marcarCambio = () => (hayCambios = true);
-
+// Joystick y botones escriben en `estado`; cualquier cambio avisa con `alCambiar`
+function enlazarControles(vista, configuracionMando, modo, estado, alCambiar) {
   crearJoystick(
     vista.joystick,
     vista.perilla,
     ({ x, y }) => {
       estado.x = x;
       estado.y = y;
-      hayCambios = true;
+      alCambiar();
     },
     configuracionMando,
   );
@@ -64,8 +58,19 @@ export function iniciarEnvio(vista, configuracionMando, modo) {
     [vista.botonY, 'y', () => modo.enJuego],
   ];
   botones.forEach(([boton, tecla, estaActivo]) => {
-    enlazarBoton({ boton, tecla, estaActivo, estado, alCambiar: marcarCambio, vibracionMs });
+    enlazarBoton({ boton, tecla, estaActivo, estado, alCambiar, vibracionMs: configuracionMando.vibracionMs });
   });
+}
+
+// Envía la entrada a ritmo fijo; al quedar en reposo repite el estado vacío varias veces
+// por si se pierde algún paquete volátil
+export function iniciarEnvio(vista, configuracionMando, modo) {
+  const { envioPorSegundo, repeticionesReposo } = configuracionMando;
+  const estado = { x: 0, y: 0, botones: { a: false, b: false, x: false, y: false } };
+  let hayCambios = false;
+  let reposoPendiente = 0;
+
+  enlazarControles(vista, configuracionMando, modo, estado, () => (hayCambios = true));
 
   return setInterval(() => {
     const { a, b, x, y } = estado.botones;

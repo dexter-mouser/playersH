@@ -1,5 +1,5 @@
 import { datosPublicos } from './salas.js';
-import { normalizarNombre, normalizarToken, esColorValido } from './validacion.js';
+import { normalizarNombre, normalizarToken, esColorValido, normalizarAspecto } from './validacion.js';
 import { revisarCuenta } from './cuenta.js';
 import { responder, buscarSala, vincularJugador, respuestaJugador, notificarCambios, estaBloqueado } from './comunes.js';
 
@@ -15,6 +15,7 @@ export function consultarSala(socket, contexto, datos, ack) {
     codigo: sala.codigo,
     colores: config.colores,
     coloresLibres: registro.coloresLibres(sala),
+    aspecto: config.aspecto,
   });
 }
 
@@ -32,7 +33,8 @@ export function unirseSala(socket, contexto, datos, ack) {
   if (!nombre) return responder(ack, { ok: false, error: 'nombre-invalido' });
   if (!esColorValido(datos?.color, config)) return responder(ack, { ok: false, error: 'color-invalido' });
 
-  const resultado = registro.unir(sala, { nombre, color: datos.color });
+  const aspecto = normalizarAspecto(datos?.aspecto, config);
+  const resultado = registro.unir(sala, { nombre, color: datos.color, aspecto });
   if (resultado.error) {
     return responder(ack, { ok: false, error: resultado.error, coloresLibres: registro.coloresLibres(sala) });
   }

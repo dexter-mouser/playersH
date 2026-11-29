@@ -1,0 +1,136 @@
+/* Componentes compartidos con estilo de interfaz de píxeles */
+
+/* Panel: superficie con contorno oscuro, brillo superior y sombra dura */
+.panel {
+  background: var(--color-superficie);
+  border: var(--grosor-contorno) solid var(--color-contorno);
+  border-radius: var(--radio);
+  box-shadow:
+    inset 0 2px 0 var(--color-bisel),
+    var(--sombra-dura);
+  padding: var(--espacio-4);
+}
+
+.panel__titulo {
+  margin: 0 0 var(--espacio-3);
+  font-size: var(--texto-lg);
+}
+
+/* Botones: el pulsado baja y pierde la sombra */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  min-height: 44px;
+  padding: var(--espacio-2) var(--espacio-5);
+  font-family: var(--fuente-pixel);
+  font-size: var(--texto-lg);
+  font-weight: 600;
+  color: var(--color-texto);
+  background: var(--color-superficie-alta);
+  border: var(--grosor-contorno) solid var(--color-contorno);
+  border-radius: var(--radio);
+  box-shadow:
+    inset 0 2px 0 var(--color-bisel),
+    var(--sombra-dura);
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    transform var(--duracion-corta) ease-out,
+    box-shadow var(--duracion-corta) ease-out,
+    background-color var(--duracion-corta) ease-out;
+}
+
+.boton--principal {
+  color: var(--color-sobre-acento);
+  background: var(--color-acento);
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--color-acento) 60%, white),
+    var(--sombra-dura);
+}
+
+.boton--peligro {
+  color: var(--color-contorno);
+  background: var(--color-error);
+}
+
+@media (hover: hover) {
+  .boton:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-superficie-alta) 80%, white);
+  }
+
+  .boton--principal:hover:not(:disabled) {
+    background: var(--color-acento-hover);
+  }
+
+  .boton--peligro:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-error) 85%, white);
+  }
+}
+
+.boton:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 3px;
+}
+
+.boton:active,
+.boton[aria-pressed='true'] {
+  transform: translateY(3px);
+  box-shadow: var(--sombra-pulsada);
+}
+
+.boton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Campos de formulario */
+.campo-texto {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--espacio-2) var(--espacio-3);
+  font: inherit;
+  font-size: var(--texto-lg);
+  color: var(--color-texto);
+  background: var(--color-fondo);
+  border: var(--grosor-contorno) solid var(--color-borde);
+  border-radius: var(--radio);
+  box-shadow: inset 0 2px 0 var(--color-contorno);
+}
+
+.campo-texto:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.campo-texto[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+/* Mensaje de error con icono */
+.aviso-error {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-2);
+  margin: 0;
+  color: var(--color-error);
+  font-size: var(--texto-sm);
+}
+
+
+.icono {
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  flex-shrink: 0;
+  stroke: currentColor;
+  fill: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton {
+    transition: none;
+  }
+}
