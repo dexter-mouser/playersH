@@ -74,24 +74,25 @@ body.modo-mando .contenedor {
   pointer-events: none;
 }
 
-/* Botones A/B/Y */
+/* Botones en rombo: Y arriba, X izquierda, A derecha, B abajo */
 .mando__botones {
   justify-self: end;
   display: grid;
   grid-template-areas:
-    '. y'
-    'b a';
+    '. y .'
+    'x . a'
+    '. b .';
   align-items: center;
   justify-items: center;
-  gap: clamp(8px, 2vh, 16px) clamp(16px, 4vw, 32px);
+  gap: clamp(0px, 1vh, 6px) clamp(2px, 1vw, 8px);
 }
 
 .mando__boton {
-  width: clamp(72px, 24vh, 110px);
+  width: clamp(56px, 19vh, 84px);
   aspect-ratio: 1;
   border-radius: 50%;
   font: inherit;
-  font-size: clamp(1.5rem, 6vh, 2.25rem);
+  font-size: clamp(1.25rem, 5vh, 1.9rem);
   font-weight: 700;
   color: var(--texto);
   background: var(--fondo-resaltado);
@@ -106,13 +107,19 @@ body.modo-mando .contenedor {
 
 .mando__boton--b {
   grid-area: b;
-  translate: 0 20px;
+}
+
+.mando__boton--x {
+  grid-area: x;
 }
 
 .mando__boton--y {
   grid-area: y;
-  width: clamp(52px, 16vh, 76px);
-  font-size: clamp(1.1rem, 4.5vh, 1.6rem);
+}
+
+.mando__boton:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
 
 .mando__boton:hover {

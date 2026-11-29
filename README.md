@@ -48,9 +48,11 @@ docs/                  Documentación por tema
 2. **Sala (PC):** muestra un QR, el código de 4 letras, la dirección del control y 4 puestos de jugador.
 3. **Entrada (celular):** el QR abre el control con el código ya puesto; si no, se escribe a mano. El jugador escribe su nombre (1 a 12 caracteres) y elige un color libre.
 4. Al entrar, el puesto aparece en el PC con un aro de su color. Máximo 4 jugadores.
-5. **Mando (celular, en horizontal):** joystick a la izquierda y botones A, B y Y a la derecha; en vertical pide girar el celular. A y B vibran al pulsarse (si el celular lo permite). En la sala de espera, el punto dentro del aro del puesto sigue al joystick.
-6. **Listo:** cada jugador pulsa Y. Cuando todos están listos, el PC y los celulares muestran una cuenta atrás de 5 s; se cancela si alguien quita Listo, entra o sale.
-7. **Sala isométrica (PC):** sala de 8 × 8 baldosas a pantalla completa. Cada jugador es un muñeco gris de bloques con un aro de su color en el suelo y su nombre encima; se mueve libremente con el joystick y el aro se rellena al pulsar A o B. En una esquina quedan el código y un QR pequeño: quien entra ahora aparece directo en la sala.
-8. Si un jugador se desconecta, sale de la sala. Si el anfitrión se desconecta, la sala se cierra y los celulares vuelven al formulario.
+5. **Mando (celular, en horizontal):** el celular es solo un mando: joystick a la izquierda y botones A, B, X y Y a la derecha; en vertical pide girar el celular. Los botones vibran al pulsarse (si el celular lo permite). En la sala de espera, el punto dentro del aro del puesto sigue al joystick.
+6. **Listo:** cada jugador pulsa Y. Cuando todos están conectados y listos, el PC y los celulares muestran una cuenta atrás de 5 s; se cancela si alguien quita Listo, entra, sale o se desconecta.
+7. **Sala isométrica (PC):** sala de 8 × 8 baldosas a pantalla completa con una escalera de bloques grises (alturas 0,5, 1 y 1,5 baldosas) en una esquina. Cada jugador es un muñeco gris de bloques con un aro de su color en el suelo y su nombre encima. En una esquina quedan el código y un QR pequeño: quien entra ahora aparece directo en la sala.
+   - Joystick: caminar. A: saltar (para subir la escalera). B: saludar. Y: bailar mientras se mantiene.
+   - X mantenido: rueda de 4 mensajes sobre el muñeco («¡Hola!», «¡Vamos!», «Jaja», «Adiós»); el joystick elige y al soltar aparece la burbuja.
+8. **Desconexión:** si un celular pierde la conexión, su jugador queda en gris y conserva el puesto 30 s; al volver (solo o recargando la página) sigue donde estaba. Si el anfitrión se desconecta, la sala se cierra y los celulares vuelven al formulario.
 
 Los eventos entre vistas y servidor están en [docs/eventos.md](docs/eventos.md).

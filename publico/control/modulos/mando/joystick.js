@@ -1,6 +1,4 @@
 // Joystick virtual: convierte el arrastre del dedo en un vector x, y entre -1 y 1
-const ZONA_MUERTA = 0.12;
-
 // Captura el puntero para seguirlo aunque salga del elemento; algunos navegadores lo rechazan
 export function capturarPuntero(elemento, idPuntero) {
   try {
@@ -10,7 +8,7 @@ export function capturarPuntero(elemento, idPuntero) {
   }
 }
 
-export function crearJoystick(zona, perilla, alCambiar) {
+export function crearJoystick(zona, perilla, alCambiar, { zonaMuerta, recorridoPerilla }) {
   let punteroActivo = null;
 
   function mover(evento) {
@@ -26,8 +24,8 @@ export function crearJoystick(zona, perilla, alCambiar) {
       y /= distancia;
     }
 
-    perilla.style.translate = `${x * radio * 0.6}px ${y * radio * 0.6}px`;
-    alCambiar(Math.hypot(x, y) < ZONA_MUERTA ? { x: 0, y: 0 } : { x, y });
+    perilla.style.translate = `${x * radio * recorridoPerilla}px ${y * radio * recorridoPerilla}px`;
+    alCambiar(Math.hypot(x, y) < zonaMuerta ? { x: 0, y: 0 } : { x, y });
   }
 
   function soltar(evento) {
