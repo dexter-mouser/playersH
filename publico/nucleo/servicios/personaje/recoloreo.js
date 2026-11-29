@@ -25,12 +25,7 @@ const ZONA = { pantalonDesde: 0.45, sombraPantalonDesde: 0.6, zapatosDesde: 0.6,
 
 // Rango de luminancia de cada clase que se mapea a sombra, base y luz
 const PERCENTIL = { sombra: 0.04, luz: 0.98 };
-const CONTRASTE_SOMBRA = 0.9;
-const FACTOR_MINIMO = 0.45;
 const MUESTRAS_MINIMAS = 40; // píxeles de una clase en un fotograma para medir su propio rango
-const CLARIDAD_OSCURO = 0.25; // cuánto se aclara el máximo en colores de referencia oscura
-const CLARIDAD_CLARO = 0.5;
-const REFERENCIA_OSCURA = 100;
 
 const luminancia = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
 
@@ -217,14 +212,15 @@ export function medirRangos(fotogramas, respaldo) {
   return rangos;
 }
 
-// Color de un píxel: por debajo de la referencia oscurece el color base; por encima lo aclara hacia el blanco
-function sombrearCanal(canal, luz, { sombra, referencia, luz: maximo }) {
-  if (luz <= referencia) {
-    const profundidad = referencia > sombra ? (referencia - luz) / (referencia - sombra) : 0;
-    return canal * (1 - Math.min(1, profundidad) * (1 - FACTOR_MINIMO) * CONTRASTE_SOMBRA);
-  }
-  const claridad = maximo > referencia ? Math.min(1, (luz - referencia) / (maximo - referencia)) : 0;
-  return canal + (255 - canal) * claridad * (referencia < REFERENCIA_OSCURA ? CLARIDAD_OSCURO : CLARIDAD_CLARO);
+// Acabado mate: solo dos tonos planos por parte (color base y una sombra), sin degradados ni brillos
+const MATE = {
+  factorSombra: 0.72, // la sombra es el color base oscurecido a este factor
+  corteSombra: 0.55, // entre la sombra y la referencia del sprite, por debajo de este punto el píxel va en sombra
+};
+
+function sombrearCanal(canal, luz, { sombra, referencia }) {
+  const corte = sombra + (referencia - sombra) * MATE.corteSombra;
+  return luz < corte ? canal * MATE.factorSombra : canal;
 }
 
 // Imagen RGBA del fotograma con los colores de la paleta ({ piel, pelo, camisa, pantalon, zapatos } en hex)
