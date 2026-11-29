@@ -12,11 +12,27 @@ export default {
         return;
       }
 
-      const vista = crearVista(respuesta, configuracion.textos);
+      const { textos } = configuracion;
+      const vista = crearVista(respuesta, textos);
       raiz.replaceChildren(vista.elemento);
       vista.titulo.focus();
-      socket.on('sala:actualizada', ({ jugadores }) => vista.mostrarJugadores(jugadores));
+      let jugadores = [];
+
+      socket.on('sala:actualizada', (datos) => {
+        jugadores = datos.jugadores;
+        vista.mostrarJugadores(jugadores);
+        eventos.emitir('sala:jugadores', { jugadores });
+      });
       socket.on('jugador:entrada', (entrada) => vista.mostrarEntrada(entrada));
+      socket.on('sala:cuenta', ({ segundos }) => vista.iniciarCuenta(segundos));
+      socket.on('sala:cuenta-cancelada', () => vista.cancelarCuenta());
+
+      // Al empezar, el módulo mundo toma la pantalla
+      socket.on('sala:empieza', () => {
+        vista.cancelarCuenta();
+        const { codigo, qr, colores, baldosas } = respuesta;
+        eventos.emitir('sala:empezada', { codigo, qr, colores, baldosas, jugadores });
+      });
       eventos.emitir('sala:creada', { codigo: respuesta.codigo });
     });
   },
@@ -61,17 +77,39 @@ function crearVista({ codigo, urlControl, qr, maxJugadores, colores }, textos) {
   subtitulo.append(`${textos.jugadores} `, contador);
   const lista = crearElemento('ul', 'sala__jugadores');
 
-  elemento.append(titulo, union, subtitulo, lista);
+  // Aviso de Listo y cuenta atrás
+  const aviso = crearElemento('p', 'sala__aviso', textos.avisoListo);
+  aviso.setAttribute('aria-live', 'polite');
+
+  elemento.append(titulo, union, subtitulo, lista, aviso);
 
   const hexPorColor = new Map(colores.map((color) => [color.id, color.hex]));
+  let temporizadorCuenta = null;
 
   function mostrarJugadores(jugadores) {
     contador.textContent = `${jugadores.length}/${maxJugadores}`;
     const puestos = Array.from({ length: maxJugadores }, (_, indice) => {
       const jugador = jugadores[indice];
-      return jugador ? crearPuesto(jugador, hexPorColor) : crearPuestoLibre(textos.puestoLibre);
+      return jugador ? crearPuesto(jugador, hexPorColor, textos) : crearPuestoLibre(textos.puestoLibre);
     });
     lista.replaceChildren(...puestos);
+  }
+
+  function iniciarCuenta(segundos) {
+    let restantes = segundos;
+    aviso.classList.add('sala__aviso--cuenta');
+    aviso.textContent = `${textos.empiezaEn} ${restantes}`;
+    clearInterval(temporizadorCuenta);
+    temporizadorCuenta = setInterval(() => {
+      restantes -= 1;
+      if (restantes > 0) aviso.textContent = `${textos.empiezaEn} ${restantes}`;
+    }, 1000);
+  }
+
+  function cancelarCuenta() {
+    clearInterval(temporizadorCuenta);
+    aviso.classList.remove('sala__aviso--cuenta');
+    aviso.textContent = textos.avisoListo;
   }
 
   // Prueba del mando: el punto sigue al joystick y el puesto se ilumina con A o B
@@ -84,16 +122,17 @@ function crearVista({ codigo, urlControl, qr, maxJugadores, colores }, textos) {
   }
 
   mostrarJugadores([]);
-  return { elemento, titulo, mostrarJugadores, mostrarEntrada };
+  return { elemento, titulo, mostrarJugadores, mostrarEntrada, iniciarCuenta, cancelarCuenta };
 }
 
-function crearPuesto(jugador, hexPorColor) {
-  const puesto = crearElemento('li', 'jugador');
+function crearPuesto(jugador, hexPorColor, textos) {
+  const puesto = crearElemento('li', jugador.listo ? 'jugador jugador--listo' : 'jugador');
   puesto.dataset.id = jugador.id;
   puesto.style.setProperty('--color-jugador', hexPorColor.get(jugador.color));
   const aro = crearElemento('span', 'jugador__aro');
   aro.append(crearElemento('span', 'jugador__punto'));
-  puesto.append(aro, crearElemento('span', 'jugador__nombre', jugador.nombre));
+  const estado = crearElemento('span', 'jugador__estado', jugador.listo ? textos.listo : textos.esperando);
+  puesto.append(aro, crearElemento('span', 'jugador__nombre', jugador.nombre), estado);
   return puesto;
 }
 

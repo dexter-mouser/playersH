@@ -17,7 +17,7 @@ body.modo-mando .contenedor {
   inset: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto 1fr;
   align-items: center;
   padding: max(12px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
     max(12px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
@@ -31,6 +31,14 @@ body.modo-mando .contenedor {
   gap: 8px;
   margin: 0;
   font-weight: 700;
+}
+
+.mando__estado {
+  grid-column: 1 / -1;
+  justify-self: center;
+  min-height: 1.4em;
+  margin: 4px 0 0;
+  color: var(--texto-suave);
 }
 
 .mando__aro {
@@ -66,12 +74,16 @@ body.modo-mando .contenedor {
   pointer-events: none;
 }
 
-/* Botones A/B */
+/* Botones A/B/Y */
 .mando__botones {
   justify-self: end;
-  display: flex;
+  display: grid;
+  grid-template-areas:
+    '. y'
+    'b a';
   align-items: center;
-  gap: clamp(16px, 4vw, 32px);
+  justify-items: center;
+  gap: clamp(8px, 2vh, 16px) clamp(16px, 4vw, 32px);
 }
 
 .mando__boton {
@@ -89,11 +101,18 @@ body.modo-mando .contenedor {
 }
 
 .mando__boton--a {
-  translate: 0 -24px;
+  grid-area: a;
 }
 
 .mando__boton--b {
-  translate: 0 24px;
+  grid-area: b;
+  translate: 0 20px;
+}
+
+.mando__boton--y {
+  grid-area: y;
+  width: clamp(52px, 16vh, 76px);
+  font-size: clamp(1.1rem, 4.5vh, 1.6rem);
 }
 
 .mando__boton:hover {

@@ -115,10 +115,11 @@ function mostrarFormulario(contexto, codigoInicial) {
   }
 }
 
-function mostrarDentro({ raiz, eventos, configuracion }, { codigo, jugador, colores }) {
+function mostrarDentro({ raiz, eventos, configuracion }, { codigo, jugador, colores, estado }) {
   const hex = colores.find((color) => color.id === jugador.color)?.hex;
   const { seccion, titulo } = crearPantallaDentro(configuracion, jugador, hex);
   raiz.replaceChildren(seccion);
   titulo.focus();
-  eventos.emitir('entrada:unido', { codigo, jugador, color: colores.find((color) => color.id === jugador.color) });
+  const color = colores.find((opcion) => opcion.id === jugador.color);
+  eventos.emitir('entrada:unido', { codigo, jugador, color, estado });
 }

@@ -3,14 +3,15 @@ import { obtenerIpLocal } from '../../nucleo/red.js';
 import { canalSala as canal, canalAnfitrion } from '../../nucleo/canales.js';
 import { crearRegistroSalas } from './salas.js';
 import { normalizarCodigo, normalizarNombre, esColorValido } from './validacion.js';
+import { revisarCuenta, cancelarCuenta } from './cuenta.js';
 
-// Salas: el anfitrión crea una sala y los celulares entran con código o QR
+// Salas: el anfitrión crea una sala, los celulares entran con código o QR y marcan Listo
 export default {
   nombre: 'salas',
 
-  iniciar({ io, config }) {
-    const registro = crearRegistroSalas(config);
-    io.on('connection', (socket) => registrarEventos({ socket, io, registro, config }));
+  iniciar({ io, config, eventos }) {
+    const contexto = { io, config, eventos, registro: crearRegistroSalas(config) };
+    io.on('connection', (socket) => registrarEventos(socket, contexto));
   },
 };
 
@@ -18,7 +19,9 @@ function responder(ack, datos) {
   if (typeof ack === 'function') ack(datos);
 }
 
-function registrarEventos({ socket, io, registro, config }) {
+function registrarEventos(socket, contexto) {
+  const { registro, config } = contexto;
+
   // Anfitrión: crear sala
   socket.on('sala:crear', async (datos, ack) => {
     if (socket.data.codigoSala) return responder(ack, { ok: false, error: 'ya-en-sala' });
@@ -38,6 +41,7 @@ function registrarEventos({ socket, io, registro, config }) {
         qr,
         maxJugadores: config.sala.maxJugadores,
         colores: config.colores,
+        baldosas: config.mundo.baldosas,
       });
     } catch (error) {
       console.error('No se pudo generar el QR:', error);
@@ -78,11 +82,35 @@ function registrarEventos({ socket, io, registro, config }) {
     socket.data.rol = 'jugador';
     socket.data.codigoSala = sala.codigo;
     socket.join(canal(sala.codigo));
-    responder(ack, { ok: true, codigo: sala.codigo, jugador: resultado.jugador, colores: config.colores });
-    notificarCambios(io, registro, sala);
+    responder(ack, {
+      ok: true,
+      codigo: sala.codigo,
+      jugador: resultado.jugador,
+      colores: config.colores,
+      estado: sala.estado,
+    });
+
+    // Si ya se está jugando, entra directo al mundo
+    if (sala.estado === 'jugando') contexto.eventos.emit('jugador:entra', { codigo: sala.codigo, jugador: resultado.jugador });
+    notificarCambios(contexto, sala);
+    revisarCuenta(contexto, sala);
   });
 
-  socket.on('disconnect', () => salir({ socket, io, registro }));
+  // Control: marcar o quitar Listo (botón Y), solo antes de empezar
+  socket.on('jugador:listo', (datos, ack) => {
+    const sala = socket.data.rol === 'jugador' && registro.obtener(socket.data.codigoSala);
+    const jugador = sala && sala.jugadores.get(socket.id);
+    if (!jugador) return responder(ack, { ok: false, error: 'no-existe' });
+    if (sala.estado === 'jugando') return responder(ack, { ok: false, error: 'ya-empezo' });
+    if (typeof datos?.listo !== 'boolean') return responder(ack, { ok: false, error: 'interno' });
+
+    jugador.listo = datos.listo;
+    responder(ack, { ok: true, listo: jugador.listo });
+    notificarCambios(contexto, sala);
+    revisarCuenta(contexto, sala);
+  });
+
+  socket.on('disconnect', () => salir(socket, contexto));
 }
 
 function buscarSala(datos, registro, config) {
@@ -91,24 +119,30 @@ function buscarSala(datos, registro, config) {
 }
 
 // Al desconectarse: si es el anfitrión se cierra la sala; si es jugador, sale de ella
-function salir({ socket, io, registro }) {
+function salir(socket, contexto) {
+  const { io, registro, eventos } = contexto;
   const { rol, codigoSala } = socket.data;
   const sala = codigoSala && registro.obtener(codigoSala);
   if (!sala) return;
 
   if (rol === 'anfitrion') {
+    cancelarCuenta(contexto, sala, false);
     io.to(canal(sala.codigo)).emit('sala:cerrada');
     io.in(canal(sala.codigo)).socketsLeave(canal(sala.codigo));
     registro.cerrar(sala.codigo);
+    eventos.emit('sala:cerrada', { codigo: sala.codigo });
     return;
   }
 
   registro.quitar(sala, socket.id);
-  notificarCambios(io, registro, sala);
+  eventos.emit('jugador:sale', { codigo: sala.codigo, id: socket.id });
+  notificarCambios(contexto, sala);
+  revisarCuenta(contexto, sala);
 }
 
-function notificarCambios(io, registro, sala) {
+function notificarCambios({ io, registro }, sala) {
   io.to(canal(sala.codigo)).emit('sala:actualizada', {
+    estado: sala.estado,
     jugadores: registro.listarJugadores(sala),
     coloresLibres: registro.coloresLibres(sala),
   });
