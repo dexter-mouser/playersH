@@ -1,9 +1,16 @@
 // Configuración de la vista control (celular)
 export const configuracion = {
-  modulosActivos: ['entrada'],
+  modulosActivos: ['entrada', 'mando'],
   longitudCodigo: 4,
   longitudMaxNombre: 12,
+  mando: {
+    envioPorSegundo: 30,
+    vibracionMs: 20,
+  },
   textos: {
+    mando: 'Mando',
+    joystick: 'Joystick: arrastra para mover',
+    girar: 'Gira el celular en horizontal para jugar.',
     titulo: 'Entrar a la sala',
     etiquetaCodigo: 'Código de sala',
     etiquetaNombre: 'Tu nombre',

@@ -120,5 +120,5 @@ function mostrarDentro({ raiz, eventos, configuracion }, { codigo, jugador, colo
   const { seccion, titulo } = crearPantallaDentro(configuracion, jugador, hex);
   raiz.replaceChildren(seccion);
   titulo.focus();
-  eventos.emitir('entrada:unido', { codigo, jugador });
+  eventos.emitir('entrada:unido', { codigo, jugador, color: colores.find((color) => color.id === jugador.color) });
 }
