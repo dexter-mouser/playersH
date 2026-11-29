@@ -4,9 +4,8 @@ import { clasificar, medirRangos, recolorear } from '/nucleo/servicios/personaje
 
 export { sombrear } from '/nucleo/servicios/personaje/colores.js';
 
-// Altura del personaje relativa al ancho de baldosa y altura (px de la hoja) del fotograma quieto, que fija la escala
+// Altura del personaje relativa al ancho de baldosa; la escala la fija el alto (en píxeles reales) del primer fotograma quieto
 export const ALTURA_RELATIVA = 1.5;
-const ALTO_REFERENCIA = 159;
 const MAXIMO_FOTOGRAMAS_EN_CACHE = 900;
 
 // Fotogramas por segundo de cada animación; las que no se repiten se quedan en el último fotograma
@@ -44,7 +43,7 @@ export function cargarSprites() {
     // Cada fotograma se normaliza con su propia luminancia: la hoja no tiene el mismo brillo en todos
     const globales = medirRangos(fotogramas);
     fotogramas.forEach((fotograma) => (fotograma.rangos = medirRangos([fotograma], globales)));
-    sprites = { animaciones: hoja.animaciones };
+    sprites = { animaciones: hoja.animaciones, altoReferencia: hoja.animaciones.quieto.fotogramas[0].alto };
     return sprites;
   });
   promesaSprites.catch(() => {
@@ -117,19 +116,19 @@ export function dibujarPersonaje(ctx, {
   const lienzo = obtenerFotograma(resolverPaleta(aspecto, opciones), hoja, indice);
   const fotograma = sprites.animaciones[hoja].fotogramas[indice];
 
-  // Píxeles nítidos: pies y tamaño alineados a los píxeles del dispositivo
+  // Escalado entero: cada píxel real del dibujo ocupa un número entero de píxeles del dispositivo, así queda nítido
   const transformacion = ctx.getTransform();
   const densidad = Math.hypot(transformacion.a, transformacion.b) || 1;
-  const factor = alturaPersonaje(escala) / ALTO_REFERENCIA;
+  const pixelesPorPunto = Math.max(1, Math.round((alturaPersonaje(escala) / sprites.altoReferencia) * densidad));
+  const factor = pixelesPorPunto / densidad;
   const alinear = (valor) => Math.round(valor * densidad) / densidad;
-  const ancho = alinear(fotograma.ancho * factor);
-  const alto = alinear(fotograma.alto * factor);
 
   ctx.save();
   ctx.globalAlpha *= opacidad;
   ctx.imageSmoothingEnabled = false;
   ctx.translate(alinear(x), alinear(y));
   if (mirarIzquierda) ctx.scale(-1, 1);
-  ctx.drawImage(lienzo, alinear(-ancho / 2), alinear(-fotograma.anclaY * factor), ancho, alto);
+  // Anclado por el centro del torso y los pies: el personaje no tiembla al cambiar de fotograma
+  ctx.drawImage(lienzo, alinear(-fotograma.anclaX * factor), -fotograma.anclaY * factor, fotograma.ancho * factor, fotograma.alto * factor);
   ctx.restore();
 }
