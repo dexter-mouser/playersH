@@ -32,7 +32,7 @@ publico/
   anfitrion/           Vista del PC: inicio, sala de espera y sala isométrica (Canvas 2D)
   control/             Vista del celular: entrada y mando
   nucleo/base.css      Estilos base compartidos
-  nucleo/servicios/    Bus de eventos, carga de módulos y conexión Socket.IO
+  nucleo/servicios/    Bus de eventos, carga de módulos, conexión Socket.IO, crearElemento y anunciador para lectores de pantalla
   404.html             Página de error
 docs/                  Documentación por tema
 ```
