@@ -2,7 +2,8 @@ import { leerHex } from '/nucleo/servicios/personaje/colores.js';
 
 // Clasifica los píxeles de un fotograma (piel, pelo, camiseta, pantalón, zapatos) y los recolorea conservando el sombreado
 // `oscuro` es una marca provisional mientras se decide si un gris oscuro es pelo, camiseta o pantalón
-export const CLASE = { fondo: 0, otro: 1, piel: 2, pelo: 3, camisa: 4, pantalon: 5, zapatos: 6, oscuro: 7 };
+// contorno y claro son tonos fijos: el contorno de 1 píxel y los detalles claros (logo)
+export const CLASE = { fondo: 0, otro: 1, piel: 2, pelo: 3, camisa: 4, pantalon: 5, zapatos: 6, oscuro: 7, contorno: 8, claro: 9 };
 
 // Clases que se recolorean y clave de su color en la paleta
 const CLASES_COLOR = [
@@ -13,19 +14,19 @@ const CLASES_COLOR = [
   [CLASE.zapatos, 'zapatos'],
 ];
 
-// Umbrales de clasificación (colores de la hoja)
+// Umbrales de clasificación (colores de la hoja; distancias en píxeles lógicos, ya reducidos a la rejilla)
 const NEUTRO_MAXIMO = 14; // diferencia máxima entre canales para contar como gris
 const PIEL = { rojoMinimo: 140, rojoMenosAzul: 50 };
 const OSCURO_MAXIMO = 110; // por debajo, un píxel no piel es pelo, camiseta o contorno
-const ALTO_CABEZA = 50; // píxeles de la hoja desde lo alto del pelo hasta donde ya no hay pelo
+const ALTO_CABEZA = 0.31; // fracción del alto del fotograma desde lo alto del pelo hasta donde ya no hay pelo
 const ZAPATOS_MINIMO = 226; // por encima, un gris es zapato
-const ESPESOR_RELLENO = 3; // distancia al borde de la zona oscura para considerar relleno y no contorno
+const ESPESOR_RELLENO = 2; // distancia al borde de la zona oscura para considerar relleno y no contorno
 // soloZapatosDesde: en la franja inferior, cualquier gris (incluidas las sombras del zapato) es zapato
 const ZONA = { pantalonDesde: 0.45, sombraPantalonDesde: 0.6, zapatosDesde: 0.6, soloZapatosDesde: 0.9 };
 
 // Rango de luminancia de cada clase que se mapea a sombra, base y luz
 const PERCENTIL = { sombra: 0.04, luz: 0.98 };
-const MUESTRAS_MINIMAS = 40; // píxeles de una clase en un fotograma para medir su propio rango
+const MUESTRAS_MINIMAS = 6; // píxeles de una clase en un fotograma para medir su propio rango
 
 const luminancia = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
 
@@ -102,7 +103,7 @@ function resolverOscuros(clases, ancho, alto) {
     if (clase !== CLASE.oscuro) return;
     clases[indice] = CLASE.otro;
     if (!esRelleno(indice)) return;
-    if (Math.floor(indice / ancho) - cima < ALTO_CABEZA) clases[indice] = CLASE.pelo;
+    if (Math.floor(indice / ancho) - cima < ALTO_CABEZA * alto) clases[indice] = CLASE.pelo;
     else resto[indice] = 1;
   });
   const grupos = agrupar(resto, ancho, alto);
@@ -120,8 +121,12 @@ const LIMPIEZA = {
   pasadas: 2,
   vecinosParaCambiar: 5, // de los 8 vecinos, cuántos deben ser de otra clase para adoptarla
   contornoMaximo: 60, // los «otro» más oscuros que esto son contorno y no se tocan
-  isloteMaximo: 14, // grupos de una clase con menos píxeles se funden con la clase que los rodea
+  isloteMaximo: 3, // grupos de una clase con menos píxeles se funden con la clase que los rodea
 };
+
+// Tonos fijos (no dependen del aspecto): contorno de 1 píxel, ojos y líneas oscuras, y detalles claros como el logo
+const TONO_FIJO = { contorno: [24, 18, 17], claro: [236, 236, 232] };
+const OTRO_CLARO_DESDE = 128; // un «otro» con más luminancia es detalle claro; si no, línea oscura
 const ES_COLOR = new Set(CLASES_COLOR.map(([clase]) => clase));
 
 // Clase más repetida entre los 8 vecinos opacos (sin contar el fondo) y cuántas veces aparece
@@ -176,7 +181,29 @@ function fundirIslotes(clases, ancho, alto) {
   });
 }
 
-// Devuelve { clases, luz } por píxel de un fotograma recortado (alfa 0 = fondo)
+// Borde de la silueta (vecino transparente o fuera del recorte, en 4 direcciones)
+function esBorde(clases, ancho, alto, x, y) {
+  return [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].some(
+    ([vx, vy]) => vx < 0 || vy < 0 || vx >= ancho || vy >= alto || clases[vy * ancho + vx] === CLASE.fondo,
+  );
+}
+
+// Contorno continuo de 1 píxel en todo el borde de la silueta; el resto de «otro» pasa a línea oscura o detalle claro
+function marcarTonosFijos(clases, luz, ancho, alto) {
+  const borde = new Uint8Array(clases.length);
+  for (let y = 0; y < alto; y++) {
+    for (let x = 0; x < ancho; x++) {
+      const indice = y * ancho + x;
+      if (clases[indice] !== CLASE.fondo && esBorde(clases, ancho, alto, x, y)) borde[indice] = 1;
+    }
+  }
+  clases.forEach((clase, indice) => {
+    if (borde[indice]) clases[indice] = CLASE.contorno;
+    else if (clase === CLASE.otro) clases[indice] = luz[indice] >= OTRO_CLARO_DESDE ? CLASE.claro : CLASE.contorno;
+  });
+}
+
+// Devuelve { clases, luz } por píxel de un fotograma ya reducido a la rejilla (alfa 0 = fondo)
 export function clasificar({ ancho, alto, datos }) {
   const clases = new Uint8Array(ancho * alto);
   const luz = new Uint8Array(ancho * alto);
@@ -189,6 +216,7 @@ export function clasificar({ ancho, alto, datos }) {
   resolverOscuros(clases, ancho, alto);
   for (let pasada = 0; pasada < LIMPIEZA.pasadas; pasada++) filtrarPorVecinos(clases, luz, ancho, alto);
   fundirIslotes(clases, ancho, alto);
+  marcarTonosFijos(clases, luz, ancho, alto);
   return { clases, luz };
 }
 
@@ -228,12 +256,16 @@ export function recolorear(fotograma, paleta) {
   const { ancho, alto, datos, clases, luz, rangos } = fotograma;
   const salida = new ImageData(ancho, alto);
   const colores = new Map(CLASES_COLOR.map(([clase, clave]) => [clase, leerHex(paleta[clave])]));
+  const fijos = new Map([[CLASE.contorno, TONO_FIJO.contorno], [CLASE.claro, TONO_FIJO.claro]]);
   for (let indice = 0; indice < clases.length; indice++) {
     const origen = indice * 4;
-    const base = colores.get(clases[indice]);
+    const clase = clases[indice];
+    const base = colores.get(clase);
+    const fijo = fijos.get(clase);
     salida.data[origen + 3] = datos[origen + 3];
     for (let canal = 0; canal < 3; canal++) {
-      salida.data[origen + canal] = base ? sombrearCanal(base[canal], luz[indice], rangos.get(clases[indice])) : datos[origen + canal];
+      if (base) salida.data[origen + canal] = sombrearCanal(base[canal], luz[indice], rangos.get(clase));
+      else salida.data[origen + canal] = fijo ? fijo[canal] : datos[origen + canal];
     }
   }
   return salida;

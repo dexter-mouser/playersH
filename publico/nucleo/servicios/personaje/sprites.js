@@ -1,4 +1,6 @@
-// Hoja de sprites del personaje: carga la imagen y el JSON, recorta cada fotograma y quita el fondo
+// Hoja de sprites del personaje: carga la imagen y el JSON, recorta cada fotograma, quita el fondo y lo reduce a píxel real
+import { reducirARejilla, centroDelTorso, filaDeLosPies } from '/nucleo/servicios/personaje/rejilla.js';
+
 const RUTA_JSON = '/nucleo/sprites/avatar.json';
 
 let promesaHoja = null;
@@ -60,15 +62,20 @@ function quitarFondo(datos, ancho, alto, { fondo, toleranciaFondo }) {
   });
 }
 
-// Recorta un rectángulo de la hoja y quita el fondo
-function recortarFotograma(hoja, [x, y, ancho, alto], base, configuracion) {
+const PIXEL_LOGICO_POR_DEFECTO = 3; // píxeles de la hoja por píxel real del dibujo
+
+// Recorta un rectángulo de la hoja, quita el fondo y lo reduce a su rejilla de píxel real.
+// anclaY: fila de los pies (el píxel más bajo), así todos los fotogramas apoyan en la misma línea;
+// anclaX: centro estable del torso, para que no tiemble al animar
+function recortarFotograma(hoja, [x, y, ancho, alto], configuracion) {
   const lienzo = new OffscreenCanvas(ancho, alto);
   const ctx = lienzo.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(hoja, x, y, ancho, alto, 0, 0, ancho, alto);
   const { data } = ctx.getImageData(0, 0, ancho, alto);
   quitarFondo(data, ancho, alto, configuracion);
-  // Los pies quedan en la fila base de la hoja: anclaY son las filas desde lo alto del recorte hasta los pies
-  return { ancho, alto, anclaX: ancho / 2, anclaY: base - y, datos: data };
+  const lado = configuracion.pixelLogico ?? PIXEL_LOGICO_POR_DEFECTO;
+  const reducido = reducirARejilla({ ancho, alto, datos: data }, lado);
+  return { ...reducido, anclaX: centroDelTorso(reducido), anclaY: filaDeLosPies(reducido) };
 }
 
 // Devuelve { animaciones: { nombre: { fotogramas: [{ ancho, alto, anclaX, anclaY, datos }] } } }
@@ -78,8 +85,8 @@ export function cargarHoja() {
     .then(async (config) => {
       const hoja = await cargarImagen(config.imagen);
       const animaciones = {};
-      Object.entries(config.animaciones).forEach(([nombre, { base, fotogramas }]) => {
-        animaciones[nombre] = { fotogramas: fotogramas.map((rect) => recortarFotograma(hoja, rect, base, config)) };
+      Object.entries(config.animaciones).forEach(([nombre, { fotogramas }]) => {
+        animaciones[nombre] = { fotogramas: fotogramas.map((rect) => recortarFotograma(hoja, rect, config)) };
       });
       return { animaciones };
     });
