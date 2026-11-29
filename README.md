@@ -46,7 +46,7 @@ docs/                  Documentación por tema
 - En el navegador, cada vista (`anfitrion`, `control`) tiene su `app.js` (arranque) y su `config.js` (módulos activos y textos). Sus módulos viven en `modulos/<nombre>/modulo.js` y se comunican solo por el bus de eventos de `publico/nucleo/servicios/eventos.js`.
 
 ## Flujo de una partida
-1. **Inicio (PC):** título y menú «Crear sala», con teclado (Tab y Enter) o ratón.
+1. **Inicio (PC):** portada con cielo azul, una escena isométrica con personajes, el logo y el panel «Menú principal» con el botón «Crear sala» (teclado o ratón).
 2. **Sala (PC):** muestra un QR, el código de 4 letras, la dirección del control y 4 puestos de jugador.
 3. **Entrada (celular):** el QR abre el control con el código ya puesto; si no, se escribe a mano. El jugador escribe su nombre (1 a 12 caracteres) y elige un color libre.
 4. **Tu personaje (celular):** el jugador elige el color de piel, pelo, camiseta, pantalón y zapatos, con una vista previa animada. El celular recuerda la elección para la próxima partida.
