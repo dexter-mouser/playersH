@@ -6,14 +6,16 @@ Todas las peticiones usan acuse (`emitWithAck`) y responden `{ ok: true, ... }` 
 
 | Evento | Quién lo envía | Datos | Respuesta correcta |
 |---|---|---|---|
-| `sala:crear` | anfitrión | `{}` | `{ codigo, urlControl, qr, maxJugadores, colores, baldosas, bloques }` |
-| `sala:consultar` | control | `{ codigo }` | `{ codigo, colores, coloresLibres }` |
-| `sala:unirse` | control | `{ codigo, nombre, color }` | `{ codigo, jugador, token, colores, estado }` |
+| `sala:crear` | anfitrión | `{}` | `{ codigo, urlControl, qr, maxJugadores, colores, baldosas, bloques, aspecto }` |
+| `sala:consultar` | control | `{ codigo }` | `{ codigo, colores, coloresLibres, aspecto }` |
+| `sala:unirse` | control | `{ codigo, nombre, color, aspecto }` | `{ codigo, jugador, token, colores, estado }` |
 | `sala:reconectar` | control | `{ codigo, token }` | igual que `sala:unirse` |
 | `jugador:listo` | control (botón Y antes de empezar) | `{ listo }` | `{ listo }` |
 | `sala:expulsar` | anfitrión (solo antes de empezar) | `{ id }` | `{}` |
 
-`jugador` son los datos públicos `{ id, nombre, color, listo, conectado }`. El `token` solo lo recibe su propio celular, que lo guarda en `localStorage` para reconectar.
+`jugador` son los datos públicos `{ id, nombre, color, aspecto, listo, conectado }`. El `token` solo lo recibe su propio celular, que lo guarda en `localStorage` para reconectar.
+
+`aspecto` en las respuestas de `sala:crear` y `sala:consultar` son las listas de colores de `config/general.js` (tonos de piel y colores de pelo, camiseta, pantalón y zapatos; el primero de cada lista es el color original del sprite). El aspecto de un jugador son índices de esas listas: `{ piel, colorPelo, colorCamisa, colorPantalon, colorZapatos }`; el servidor pone a 0 cualquier índice inválido.
 
 Avisos del servidor (sin acuse), al canal de la sala:
 
@@ -54,18 +56,18 @@ Estados de la sala: `espera` → `cuenta` → `jugando`. En `jugando` ya no se u
 
 | Evento | Sentido | Datos |
 |---|---|---|
-| `mundo:estado` | servidor → anfitrión, 20 veces por segundo | `{ t, jugadores: [{ id, x, y, z, accion, rueda, burbuja }] }` |
+| `mundo:estado` | servidor → anfitrión, 20 veces por segundo | `{ t, jugadores: [{ id, x, y, z, accion, corriendo, rueda, burbuja }] }` |
 
-- `z`: altura sobre el suelo en baldosas. `accion`: `null`, `'saludar'` o `'bailar'`. `rueda`: `null` (cerrada), `-1` (abierta sin elegir) o `0..3`. `burbuja`: `null` o el índice del mensaje.
+- `z`: altura sobre el suelo en baldosas. `accion`: `null`, `'empujar'`, `'herido'` o `'bailar'`. `corriendo`: si va con el joystick a fondo. `rueda`: `null` (cerrada), `-1` (abierta sin elegir) o `0..3`. `burbuja`: `null` o el índice del mensaje.
 - El servidor calcula todo 60 veces por segundo (`servidor/modulos/mundo`). El anfitrión dibuja 100 ms en el pasado, interpolando entre los dos estados que rodean ese instante.
 
 Controles en la sala:
 
 | Botón | Acción |
 |---|---|
-| Joystick | Caminar (dirección en pantalla convertida a ejes isométricos) |
+| Joystick | Andar; a fondo (`umbralCorrer`), correr más rápido (dirección en pantalla convertida a ejes isométricos) |
 | A | Saltar; sirve para subir la escalera de bloques |
-| B | Saludar |
+| B | Empujar al jugador que tengas delante: sale despedido y queda herido un momento (con espera entre empujes) |
 | Y | Antes de empezar: Listo. En la sala: bailar mientras se mantiene |
 | X | Mantener: rueda de mensajes sobre el muñeco; el joystick elige y al soltar sale la burbuja |
 
@@ -83,7 +85,7 @@ El servidor valida todo lo que recibe: el código (4 letras de `config/general.j
 | `sala:error-crear` | anfitrión | sala | código de error |
 | `sala:creada` | anfitrión | sala | `{ codigo }` |
 | `sala:jugadores` | anfitrión | sala | `{ jugadores }` |
-| `sala:empezada` | anfitrión | sala | `{ codigo, qr, colores, baldosas, bloques, jugadores }` |
+| `sala:empezada` | anfitrión | sala | `{ codigo, qr, colores, baldosas, bloques, opcionesAspecto, jugadores }` |
 | `entrada:unido` | control | entrada | `{ codigo, jugador, color, estado }` |
 | `entrada:salido` | control | entrada | — (sala cerrada o sesión perdida: el mando deja de enviar) |
 | `entrada:reconectado` | control | entrada | `{ estado, jugador }` |

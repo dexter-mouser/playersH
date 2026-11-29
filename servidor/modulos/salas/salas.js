@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 
 // Datos de un jugador que pueden verse en otras vistas (nunca el token)
-export const datosPublicos = ({ id, nombre, color, listo, conectado }) => ({ id, nombre, color, listo, conectado });
+export const datosPublicos = ({ id, nombre, color, aspecto, listo, conectado }) => ({ id, nombre, color, aspecto, listo, conectado });
 
 // Registro de salas en memoria: lógica pura, sin sockets
 export function crearRegistroSalas(config) {
@@ -35,7 +35,7 @@ export function crearRegistroSalas(config) {
     return sala.jugadores.size >= maxJugadores;
   }
 
-  function unir(sala, { nombre, color }) {
+  function unir(sala, { nombre, color, aspecto }) {
     if (estaLlena(sala)) return { error: 'llena' };
     if (!coloresLibres(sala).includes(color)) return { error: 'color-ocupado' };
     const jugador = {
@@ -43,6 +43,7 @@ export function crearRegistroSalas(config) {
       token: randomUUID(), // Permite volver a entrar con el mismo puesto
       nombre,
       color,
+      aspecto,
       listo: false,
       conectado: true,
       temporizadorSalida: null,

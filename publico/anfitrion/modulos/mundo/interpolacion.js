@@ -1,22 +1,20 @@
 // Suaviza el movimiento: dibuja un poco en el pasado, entre los dos estados recibidos que lo rodean
-import { configuracion } from '/anfitrion/config.js';
 
-const { retrasoMs: RETRASO_MS, maximoEstados: MAXIMO_ESTADOS } = configuracion.interpolacion;
-
-export function crearInterpolador() {
+// ajustes: { retrasoMs, maximoEstados } de la configuración del anfitrión
+export function crearInterpolador({ retrasoMs, maximoEstados }) {
   const estados = [];
 
   function agregar(jugadores) {
     estados.push({ recibido: performance.now(), jugadores: new Map(jugadores.map((jugador) => [jugador.id, jugador])) });
-    if (estados.length > MAXIMO_ESTADOS) estados.shift();
+    if (estados.length > maximoEstados) estados.shift();
   }
 
-  // Devuelve [{ id, x, y, z, accion, rueda, burbuja }] para el instante actual
+  // Devuelve [{ id, x, y, z, accion, corriendo, rueda, burbuja }] para el instante actual
   function posiciones(ahora) {
     if (estados.length === 0) return [];
-    const objetivo = ahora - RETRASO_MS;
+    const objetivo = ahora - retrasoMs;
 
-    let indice = estados.findIndex((estado) => estado.recibido > objetivo);
+    const indice = estados.findIndex((estado) => estado.recibido > objetivo);
     if (indice === -1) return [...estados.at(-1).jugadores.values()].map(normalizar);
     if (indice === 0) return [...estados[0].jugadores.values()].map(normalizar);
 
@@ -41,7 +39,7 @@ export function crearInterpolador() {
   return { agregar, posiciones };
 }
 
-// Campos ausentes: en el suelo, sin acción, sin rueda y sin burbuja
+// Campos ausentes: en el suelo, sin acción, sin correr, sin rueda y sin burbuja
 function normalizar(jugador) {
-  return { ...jugador, z: jugador.z ?? 0, accion: jugador.accion ?? null, rueda: jugador.rueda ?? null, burbuja: jugador.burbuja ?? null };
+  return { ...jugador, z: jugador.z ?? 0, accion: jugador.accion ?? null, corriendo: jugador.corriendo ?? false, rueda: jugador.rueda ?? null, burbuja: jugador.burbuja ?? null };
 }

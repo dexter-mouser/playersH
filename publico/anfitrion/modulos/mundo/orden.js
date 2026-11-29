@@ -1,6 +1,9 @@
 // Altura de suelo y orden de dibujo entre bloques y personajes
 const TOLERANCIA_ALTURA = 0.05;
 
+// Un personaje está en el aire si sus pies quedan por encima del suelo efectivo bajo él
+export const estaEnElAire = (z, suelo) => z > suelo + TOLERANCIA_ALTURA;
+
 // Bloque (x, y = esquina) más alto bajo el punto cuya cara de arriba está a la altura de los pies o por debajo
 export function bloqueBajo(bloques, x, y, z) {
   let elegido = null;

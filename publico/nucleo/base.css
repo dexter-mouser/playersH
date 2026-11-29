@@ -1,15 +1,75 @@
-/* CSS base compartido por todas las vistas */
+/* Fuente de píxeles (Pixelify Sans, licencia OFL en fuentes/OFL.txt) */
+@font-face {
+  font-family: 'Pixelify Sans';
+  src: url('/nucleo/fuentes/pixelify-sans.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/* Variables de diseño: solo tema oscuro */
 :root {
   color-scheme: dark;
-  --fondo: #000;
-  --fondo-resaltado: #1a1a1a;
-  --texto: #f2f2f2;
-  --borde: #6b6b6b;
-  --foco: #fff;
-  --texto-suave: #b3b3b3;
-  --error: #ff8a8a;
-  --radio: 8px;
-  font-family: system-ui, sans-serif;
+
+  /* Acento naranja: tono aclarado para el fondo oscuro (base #c2410c) */
+  --color-acento: #fb923c;
+  --color-acento-hover: color-mix(in srgb, var(--color-acento) 85%, white);
+  --color-acento-suave: color-mix(in srgb, var(--color-acento) 18%, var(--color-superficie));
+  --color-sobre-acento: #1b0d04;
+
+  /* Neutros con un tinte leve del acento */
+  --color-fondo: color-mix(in srgb, #121316 96%, var(--color-acento));
+  --color-superficie: color-mix(in srgb, #1d2027 96%, var(--color-acento));
+  --color-superficie-alta: color-mix(in srgb, #282c35 96%, var(--color-acento));
+  --color-contorno: #08090b; /* Borde oscuro de píxel */
+  --color-bisel: #3d4350; /* Brillo superior de paneles y botones */
+  --color-borde: #7c8494; /* Bordes de campos: más de 3:1 sobre el fondo y la superficie */
+  --color-qr: #fff; /* El QR necesita fondo blanco para escanearse */
+  --color-texto: #e4e4e4;
+  --color-texto-secundario: #a9aeb8;
+  --color-foco: #ffd2ad;
+
+  /* Semánticos */
+  --color-exito: #4ade80;
+  --color-error: #f87171;
+  --color-aviso: #facc15;
+  --color-info: #60a5fa;
+  --color-error-suave: color-mix(in srgb, var(--color-error) 15%, var(--color-superficie));
+
+  /* Tipografía: píxel en títulos, botones y nombres; sistema en el texto */
+  --fuente-pixel: 'Pixelify Sans', system-ui, sans-serif;
+  --fuente-texto: system-ui, sans-serif;
+  --texto-xs: 0.75rem;
+  --texto-sm: 0.875rem;
+  --texto-md: 1rem;
+  --texto-lg: 1.25rem;
+  --texto-xl: 1.5625rem;
+  --texto-2xl: 1.9375rem;
+  --texto-3xl: 2.4375rem;
+  --texto-4xl: 3.0625rem;
+
+  /* Espacios (base 4 px) */
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 12px;
+  --espacio-4: 16px;
+  --espacio-5: 24px;
+  --espacio-6: 32px;
+  --espacio-7: 48px;
+  --espacio-8: 64px;
+  --espacio-9: 96px;
+
+  /* Forma y profundidad de píxel */
+  --radio: 4px;
+  --grosor-contorno: 2px;
+  --sombra-dura: 0 4px 0 var(--color-contorno);
+  --sombra-pulsada: 0 1px 0 var(--color-contorno);
+
+  /* Movimiento */
+  --duracion-corta: 120ms;
+  --duracion-media: 220ms;
+
+  font-family: var(--fuente-texto);
+  line-height: 1.5;
 }
 
 *,
@@ -22,8 +82,20 @@ html,
 body {
   height: 100%;
   margin: 0;
-  background: var(--fondo);
-  color: var(--texto);
+  background: var(--color-fondo);
+  color: var(--color-texto);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--fuente-pixel);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 /* Texto solo para lectores de pantalla */
@@ -42,7 +114,14 @@ body {
   max-width: 1200px;
   min-height: 100%;
   margin: 0 auto;
-  padding: clamp(16px, 4vw, 48px);
+  padding: clamp(var(--espacio-4), 4vw, var(--espacio-7));
   display: grid;
   place-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duracion-corta: 0ms;
+    --duracion-media: 0ms;
+  }
 }
