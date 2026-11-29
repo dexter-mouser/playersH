@@ -20,7 +20,8 @@ const OSCURO_MAXIMO = 110; // por debajo, un píxel no piel es pelo, camiseta o 
 const ALTO_CABEZA = 50; // píxeles de la hoja desde lo alto del pelo hasta donde ya no hay pelo
 const ZAPATOS_MINIMO = 226; // por encima, un gris es zapato
 const ESPESOR_RELLENO = 3; // distancia al borde de la zona oscura para considerar relleno y no contorno
-const ZONA = { pantalonDesde: 0.45, sombraPantalonDesde: 0.6, zapatosDesde: 0.6 };
+// soloZapatosDesde: en la franja inferior, cualquier gris (incluidas las sombras del zapato) es zapato
+const ZONA = { pantalonDesde: 0.45, sombraPantalonDesde: 0.6, zapatosDesde: 0.6, soloZapatosDesde: 0.9 };
 
 // Rango de luminancia de cada clase que se mapea a sombra, base y luz
 const PERCENTIL = { sombra: 0.04, luz: 0.98 };
@@ -87,6 +88,7 @@ function clasificarPixel(r, g, b, fila) {
   if (r > PIEL.rojoMinimo && r - b > PIEL.rojoMenosAzul) return CLASE.piel;
   if (luz < OSCURO_MAXIMO) return CLASE.oscuro;
   if (!esNeutro) return CLASE.otro;
+  if (fila >= ZONA.soloZapatosDesde) return CLASE.zapatos;
   if (luz >= ZAPATOS_MINIMO) return fila >= ZONA.zapatosDesde ? CLASE.zapatos : CLASE.otro;
   return fila >= ZONA.pantalonDesde ? CLASE.pantalon : CLASE.otro;
 }
@@ -117,6 +119,68 @@ function resolverOscuros(clases, ancho, alto) {
   });
 }
 
+// Limpieza de la clasificación: la hoja es un WebP con pérdida y deja píxeles sueltos mal clasificados,
+// que al recolorear se ven como manchas
+const LIMPIEZA = {
+  pasadas: 2,
+  vecinosParaCambiar: 5, // de los 8 vecinos, cuántos deben ser de otra clase para adoptarla
+  contornoMaximo: 60, // los «otro» más oscuros que esto son contorno y no se tocan
+  isloteMaximo: 14, // grupos de una clase con menos píxeles se funden con la clase que los rodea
+};
+const ES_COLOR = new Set(CLASES_COLOR.map(([clase]) => clase));
+
+// Clase más repetida entre los 8 vecinos opacos (sin contar el fondo) y cuántas veces aparece
+function claseVecina(clases, ancho, alto, x, y) {
+  const cuenta = new Map();
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const vx = x + dx;
+      const vy = y + dy;
+      if ((dx === 0 && dy === 0) || vx < 0 || vy < 0 || vx >= ancho || vy >= alto) continue;
+      const clase = clases[vy * ancho + vx];
+      if (clase !== CLASE.fondo) cuenta.set(clase, (cuenta.get(clase) ?? 0) + 1);
+    }
+  }
+  let mejor = null;
+  let veces = 0;
+  cuenta.forEach((total, clase) => {
+    if (total > veces) [mejor, veces] = [clase, total];
+  });
+  return { clase: mejor, veces };
+}
+
+// Un píxel sale de su clase si casi todos sus vecinos son de una misma clase de color distinta
+function filtrarPorVecinos(clases, luz, ancho, alto) {
+  const copia = Uint8Array.from(clases);
+  for (let y = 0; y < alto; y++) {
+    for (let x = 0; x < ancho; x++) {
+      const indice = y * ancho + x;
+      const actual = copia[indice];
+      if (actual === CLASE.fondo || (actual === CLASE.otro && luz[indice] < LIMPIEZA.contornoMaximo)) continue;
+      const { clase, veces } = claseVecina(copia, ancho, alto, x, y);
+      if (clase !== actual && ES_COLOR.has(clase) && veces >= LIMPIEZA.vecinosParaCambiar) clases[indice] = clase;
+    }
+  }
+}
+
+// Islotes pequeños de una clase de color: toman la clase que más aparece alrededor
+function fundirIslotes(clases, ancho, alto) {
+  ES_COLOR.forEach((claseIslote) => {
+    const mascara = clases.map((clase) => (clase === claseIslote ? 1 : 0));
+    agrupar(mascara, ancho, alto)
+      .filter((grupo) => grupo.length < LIMPIEZA.isloteMaximo)
+      .forEach((grupo) => {
+        const alrededor = new Map();
+        grupo.forEach((indice) => {
+          const { clase } = claseVecina(clases, ancho, alto, indice % ancho, Math.floor(indice / ancho));
+          if (clase !== null && clase !== claseIslote) alrededor.set(clase, (alrededor.get(clase) ?? 0) + 1);
+        });
+        const destino = [...alrededor.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+        if (destino !== undefined && ES_COLOR.has(destino)) grupo.forEach((indice) => (clases[indice] = destino));
+      });
+  });
+}
+
 // Devuelve { clases, luz } por píxel de un fotograma recortado (alfa 0 = fondo)
 export function clasificar({ ancho, alto, datos }) {
   const clases = new Uint8Array(ancho * alto);
@@ -128,6 +192,8 @@ export function clasificar({ ancho, alto, datos }) {
     clases[indice] = clasificarPixel(r, g, b, Math.floor(indice / ancho) / alto);
   }
   resolverOscuros(clases, ancho, alto);
+  for (let pasada = 0; pasada < LIMPIEZA.pasadas; pasada++) filtrarPorVecinos(clases, luz, ancho, alto);
+  fundirIslotes(clases, ancho, alto);
   return { clases, luz };
 }
 
