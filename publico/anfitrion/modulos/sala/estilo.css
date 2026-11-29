@@ -1,0 +1,185 @@
+/* Sala del anfitrión */
+.sala {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(20px, 4vh, 40px);
+  text-align: center;
+}
+
+.sala__titulo {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+.sala__titulo:focus {
+  outline: none;
+}
+
+/* QR y código */
+.sala__union {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(20px, 4vw, 48px);
+}
+
+.sala__qr {
+  width: clamp(160px, 22vw, 240px);
+  height: auto;
+  border-radius: var(--radio);
+  background: #fff;
+}
+
+.sala__datos {
+  max-width: 420px;
+  text-align: left;
+}
+
+.sala__datos p {
+  margin: 0 0 8px;
+}
+
+.sala__etiqueta {
+  color: var(--texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.sala__codigo {
+  font-size: clamp(3rem, 8vw, 5.5rem);
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sala__url {
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+
+.sala__instrucciones {
+  color: var(--texto-suave);
+}
+
+/* Puestos de jugadores */
+.sala__subtitulo {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+}
+
+.sala__contador {
+  color: var(--texto-suave);
+}
+
+.sala__jugadores {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  width: 100%;
+  max-width: 800px;
+}
+
+.jugador {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+}
+
+.jugador__aro {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 6px solid var(--color-jugador);
+}
+
+.jugador__aro {
+  display: grid;
+  place-items: center;
+}
+
+.jugador__punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-jugador);
+  translate: calc(var(--x, 0) * 14px) calc(var(--y, 0) * 14px);
+}
+
+.jugador--libre .jugador__punto {
+  display: none;
+}
+
+.jugador--pulsando {
+  border-color: var(--color-jugador);
+  background: var(--fondo-resaltado);
+}
+
+.jugador__nombre {
+  font-size: 1.15rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.jugador__estado {
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.jugador--listo {
+  border-color: var(--color-jugador);
+}
+
+.jugador--listo .jugador__estado {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.sala__aviso {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--texto-suave);
+  font-size: clamp(1rem, 2vw, 1.25rem);
+}
+
+.sala__aviso--cuenta {
+  color: var(--texto);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 700;
+}
+
+.jugador--libre {
+  border-style: dashed;
+  color: var(--texto-suave);
+}
+
+.jugador--libre .jugador__aro {
+  border: 2px dashed var(--borde);
+}
+
+/* Jugador desconectado: conserva el puesto en gris */
+.jugador--desconectado .jugador__aro {
+  opacity: 0.4;
+}
+
+.jugador--desconectado .jugador__nombre {
+  color: var(--texto-suave);
+}
+
+.jugador--desconectado .jugador__punto {
+  display: none;
+}
+
+.jugador--desconectado .jugador__estado {
+  color: var(--texto-suave);
+  font-style: italic;
+}

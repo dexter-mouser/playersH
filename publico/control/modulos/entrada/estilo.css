@@ -1,0 +1,197 @@
+/* Entrada a la sala (celular) */
+.entrada {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.entrada__titulo {
+  margin: 0;
+  font-size: clamp(1.75rem, 7vw, 2.5rem);
+  text-align: center;
+}
+
+.entrada__titulo:focus {
+  outline: none;
+}
+
+.entrada__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.entrada__estado,
+.campo__error {
+  min-height: 1.25em;
+  margin: 0;
+  color: var(--error);
+}
+
+/* Campos */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo__etiqueta {
+  font-weight: 600;
+}
+
+.campo__entrada {
+  font: inherit;
+  font-size: 1.125rem;
+  padding: 12px 14px;
+  color: var(--texto);
+  background: var(--fondo-resaltado);
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+}
+
+.campo__entrada:hover {
+  border-color: var(--texto-suave);
+}
+
+.campo__entrada:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+#entrada-codigo {
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  font-weight: 700;
+}
+
+/* Colores */
+.colores {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.colores .campo__etiqueta {
+  padding: 0;
+  margin-bottom: 6px;
+}
+
+.colores__opciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.color {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 2px solid var(--borde);
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
+.color__radio {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: inherit;
+}
+
+.color__muestra {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 5px solid var(--color-jugador);
+  flex-shrink: 0;
+}
+
+.color:hover {
+  background: var(--fondo-resaltado);
+}
+
+.color:has(.color__radio:checked) {
+  border-color: var(--color-jugador);
+  background: var(--fondo-resaltado);
+}
+
+.color:has(.color__radio:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.color:has(.color__radio:disabled) {
+  opacity: 0.35;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+/* Botón */
+.boton {
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 600;
+  padding: 14px;
+  color: var(--fondo);
+  background: var(--texto);
+  border: 2px solid var(--texto);
+  border-radius: var(--radio);
+  cursor: pointer;
+}
+
+.boton:hover {
+  background: #fff;
+}
+
+.boton:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 4px;
+}
+
+.boton:active {
+  transform: scale(0.98);
+}
+
+.boton:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* Pantalla "ya estás dentro" */
+.entrada--dentro {
+  align-items: center;
+  text-align: center;
+}
+
+.ficha {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.ficha__aro {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 10px solid var(--color-jugador);
+}
+
+.ficha__nombre {
+  font-size: 1.75rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.entrada__mensaje {
+  margin: 0;
+  color: var(--texto-suave);
+}
