@@ -1,5 +1,6 @@
 import { socket, pedir } from '/nucleo/servicios/conexion.js';
 import { crearElemento } from '/nucleo/servicios/dom.js';
+import { crearAnunciador } from '/nucleo/servicios/anunciador.js';
 
 // Sala del anfitrión: muestra QR, código y los puestos de jugadores
 export default {
@@ -73,13 +74,9 @@ function crearVista({ codigo, urlControl, qr, maxJugadores, colores }, { textos,
 
   // Aviso de Listo y cuenta atrás; el número cambia cada segundo y no se lee, lo anuncia la región viva
   const aviso = crearElemento('p', 'sala__aviso', textos.avisoListo);
-  const anuncios = crearElemento('p', 'solo-lectores');
-  anuncios.setAttribute('aria-live', 'polite');
+  const { region, anunciar } = crearAnunciador(textos.anuncios);
 
-  elemento.append(titulo, union, subtitulo, lista, aviso, anuncios);
-  const anunciar = (clave, valores = {}) => {
-    anuncios.textContent = textos.anuncios[clave].replace(/{(w+)}/g, (_, nombre) => valores[nombre] ?? '');
-  };
+  elemento.append(titulo, union, subtitulo, lista, aviso, region);
 
   const hexPorColor = new Map(colores.map((color) => [color.id, color.hex]));
   let temporizadorCuenta = null;

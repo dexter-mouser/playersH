@@ -1,6 +1,7 @@
 import { configuracion } from '/anfitrion/config.js';
 import { socket } from '/nucleo/servicios/conexion.js';
 import { crearElemento } from '/nucleo/servicios/dom.js';
+import { crearAnunciador } from '/nucleo/servicios/anunciador.js';
 import { crearInterpolador } from '/anfitrion/modulos/mundo/interpolacion.js';
 import { calcularMedidas, dibujarSala, dibujarBloque, dibujarPersonaje } from '/anfitrion/modulos/mundo/dibujo.js';
 import { dibujarGlobos } from '/anfitrion/modulos/mundo/globos.js';
@@ -18,7 +19,7 @@ export default {
       raiz.replaceChildren(vista.elemento);
       vista.titulo.focus();
 
-      const anunciar = crearAnunciador(vista.anuncios, textos.anuncios);
+      const { anunciar } = vista;
       const hexPorColor = new Map(sala.colores.map((color) => [color.id, color.hex]));
       const actualizarJugadores = (jugadores) => {
         anunciarCambios(datosJugadores, jugadores, anunciar);
@@ -54,8 +55,7 @@ function crearVista({ codigo, qr }, { textos, tamanoQr }) {
   lienzo.setAttribute('role', 'img');
 
   // Región viva para lectores de pantalla
-  const anuncios = crearElemento('p', 'solo-lectores');
-  anuncios.setAttribute('aria-live', 'polite');
+  const { region, anunciar } = crearAnunciador(textos.anuncios);
 
   // Esquina para que entren más jugadores
   const esquina = crearElemento('aside', 'mundo__esquina');
@@ -66,15 +66,8 @@ function crearVista({ codigo, qr }, { textos, tamanoQr }) {
   datos.append(crearElemento('p', 'mundo__etiqueta', textos.etiquetaUnirse), crearElemento('p', 'mundo__codigo', codigo));
   esquina.append(imagenQr, datos);
 
-  elemento.append(titulo, lienzo, anuncios, esquina);
-  return { elemento, lienzo, titulo, anuncios };
-}
-
-// Anuncios para lectores de pantalla
-function crearAnunciador(region, anuncios) {
-  return (clave, valores) => {
-    region.textContent = anuncios[clave].replace(/\{(\w+)\}/g, (_, nombre) => valores[nombre] ?? '');
-  };
+  elemento.append(titulo, lienzo, region, esquina);
+  return { elemento, lienzo, titulo, anunciar };
 }
 
 // Compara la lista anterior con la nueva: entradas, desconexiones y regresos
