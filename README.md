@@ -54,7 +54,7 @@ docs/                  Documentación por tema
 6. **Mando (celular, en horizontal):** el celular es solo un mando: joystick a la izquierda y botones A, B, X y Y a la derecha; en vertical pide girar el celular. Los botones vibran al pulsarse (si el celular lo permite). En la sala de espera, el punto dentro del aro del puesto sigue al joystick.
 7. **Listo:** cada jugador pulsa Y. Cuando todos están conectados y listos, el PC y los celulares muestran una cuenta atrás de 5 s; se cancela si alguien quita Listo, entra, sale o se desconecta.
 8. **Sala isométrica (PC):** sala de 8 × 8 baldosas con suelo de madera a pantalla completa y una escalera de bloques de piedra (alturas 0,5, 1 y 1,5 baldosas) en una esquina. Cada jugador se ve con el personaje que eligió, un aro de su color en el suelo y su nombre encima. En una esquina quedan el código y un QR pequeño: quien entra ahora aparece directo en la sala.
-   - Joystick: andar; con el joystick a fondo, correr. A: saltar (para subir la escalera). B: empujar a quien tengas delante (sale despedido y se ve herido un momento). Y: bailar mientras se mantiene.
+   - Joystick: andar; con el joystick a fondo, correr. A: saltar (para subir la escalera). B: empujar a quien tengas delante (sale despedido y queda herido un momento, sin poder moverse). Y: bailar mientras se mantiene.
    - X mantenido: rueda de 4 mensajes sobre el muñeco («¡Hola!», «¡Vamos!», «Jaja», «Adiós»); el joystick elige y al soltar aparece la burbuja.
 9. **Desconexión:** si un celular pierde la conexión, su jugador queda en gris y conserva el puesto 30 s; al volver (solo o recargando la página) sigue donde estaba. Si el anfitrión se desconecta, la sala se cierra y los celulares vuelven al formulario.
 

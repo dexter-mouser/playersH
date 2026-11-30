@@ -4,7 +4,7 @@ import { leerSesion, guardarSesion } from '/control/modulos/entrada/sesion.js';
 // Errores tras los que reintentar tiene sentido (el servidor aún no notó la caída o no hay red)
 const ERRORES_REINTENTABLES = ['sesion-perdida', 'sin-conexion'];
 // Errores que significan que el puesto ya no existe
-const ERRORES_DEFINITIVOS = ['sesion-perdida', 'no-existe'];
+const ERRORES_DEFINITIVOS = ['sesion-perdida', 'no-existe', 'expulsado'];
 
 export function esErrorDefinitivo(error) {
   return ERRORES_DEFINITIVOS.includes(error);
@@ -12,7 +12,8 @@ export function esErrorDefinitivo(error) {
 
 // Mensaje a mostrar cuando se pierde el puesto
 export function errorDePuestoPerdido(error) {
-  return error === 'no-existe' ? 'sala-cerrada' : 'sesion-perdida';
+  if (error === 'no-existe') return 'sala-cerrada';
+  return error === 'expulsado' ? 'expulsado' : 'sesion-perdida';
 }
 
 const esperar = (ms) => new Promise((resolver) => setTimeout(resolver, ms));

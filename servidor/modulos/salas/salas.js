@@ -20,7 +20,7 @@ export function crearRegistroSalas(config) {
   function crear(idAnfitrion) {
     const codigo = generarCodigo();
     if (!codigo) return null;
-    const sala = { codigo, idAnfitrion, estado: 'espera', temporizadorCuenta: null, jugadores: new Map(), bloqueadas: new Set() };
+    const sala = { codigo, idAnfitrion, estado: 'espera', temporizadorCuenta: null, jugadores: new Map(), bloqueadas: new Set(), tokensExpulsados: new Set() };
     salas.set(sala.codigo, sala);
     return sala;
   }

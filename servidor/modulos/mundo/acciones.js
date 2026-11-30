@@ -56,8 +56,8 @@ export function actualizarAcciones(jugador, segundos, ajustes) {
   jugador.botonesPrevios = { ...botones };
 }
 
-// Con la rueda abierta el personaje no camina
+// Sin movimiento propio con la rueda abierta ni mientras está herido por un empujón (solo lo mueve el impulso)
 export function ejesDeMovimiento(jugador) {
-  if (jugador.rueda !== null) return { x: 0, y: 0 };
+  if (jugador.rueda !== null || jugador.segundosHerido > 0) return { x: 0, y: 0 };
   return { x: jugador.entrada.x, y: jugador.entrada.y };
 }

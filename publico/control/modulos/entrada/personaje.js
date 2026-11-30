@@ -91,13 +91,17 @@ function crearVista(textos) {
 function enlazarEntrar(vista, datos, aspecto, configuracion, { alEntrar, alFallar }) {
   const { textos, partesAspecto } = configuracion;
 
+  // aria-disabled (no disabled) para no perder el foco mientras se espera la respuesta
+  const estaOcupado = () => vista.entrar.getAttribute('aria-disabled') === 'true';
   function bloquear(estaBloqueado) {
-    vista.entrar.disabled = estaBloqueado;
-    vista.volver.disabled = estaBloqueado;
+    [vista.entrar, vista.volver].forEach((boton) =>
+      estaBloqueado ? boton.setAttribute('aria-disabled', 'true') : boton.removeAttribute('aria-disabled'),
+    );
     vista.entrar.textContent = estaBloqueado ? textos.entrando : textos.entrar;
   }
 
   vista.entrar.addEventListener('click', async () => {
+    if (estaOcupado()) return;
     ponerError(vista.error, '');
     bloquear(true);
     const { codigo, nombre, color } = datos;
@@ -138,6 +142,8 @@ export function mostrarPersonaje({ raiz, configuracion }, datos, { alVolver, alE
   );
   redibujar();
 
-  vista.volver.addEventListener('click', alVolver);
+  vista.volver.addEventListener('click', () => {
+    if (vista.volver.getAttribute('aria-disabled') !== 'true') alVolver();
+  });
   enlazarEntrar(vista, datos, aspecto, configuracion, { alEntrar, alFallar });
 }
