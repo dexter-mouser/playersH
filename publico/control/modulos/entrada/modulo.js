@@ -1,4 +1,4 @@
-import { socket } from '/nucleo/servicios/conexion.js';
+import { socket, pedir } from '/nucleo/servicios/conexion.js';
 import { crearPantallaDentro, crearPantallaReconectando } from '/control/modulos/entrada/vista.js';
 import { mostrarFormulario, limpiarCodigo } from '/control/modulos/entrada/formulario.js';
 import { mostrarPersonaje } from '/control/modulos/entrada/personaje.js';
@@ -15,16 +15,25 @@ export default {
   nombre: 'entrada',
 
   async iniciar(contexto) {
-    const estado = { estaDentro: false };
+    const estado = { estaDentro: false, saliendo: false };
     const acciones = crearAcciones(contexto, estado);
 
     // Los listeners van antes de arrancar para no perder eventos mientras se recupera el puesto
     escucharReconexion(contexto, {
-      estaDentro: () => estado.estaDentro,
+      // Mientras se sale a propósito no se reclama el puesto al reconectar
+      estaDentro: () => estado.estaDentro && !estado.saliendo,
       alPerder: (error) => acciones.volverAlFormulario('', error),
     });
     socket.on('sala:cerrada', () => acciones.volverAlFormulario('', 'sala-cerrada'));
     socket.on('sala:expulsado', () => acciones.volverAlFormulario('', 'expulsado'));
+    // «Salir de la sala» desde los ajustes del mando
+    contexto.eventos.escuchar('mando:salir', async () => {
+      if (estado.saliendo) return;
+      estado.saliendo = true;
+      await pedir('sala:salir', {});
+      acciones.volverAlFormulario('', null);
+      estado.saliendo = false;
+    });
 
     await arrancar(contexto, acciones);
   },
@@ -99,10 +108,10 @@ function leerCodigoDeUrl(longitud) {
   return limpiarCodigo(codigo, longitud);
 }
 
-function mostrarDentro({ raiz, eventos, configuracion }, { codigo, jugador, colores, estado }) {
+function mostrarDentro({ raiz, eventos, configuracion }, { codigo, jugador, colores, aspecto, estado }) {
   const color = (colores ?? []).find((opcion) => opcion.id === jugador.color);
   const { seccion, titulo } = crearPantallaDentro(configuracion, jugador, color?.hex);
   raiz.replaceChildren(seccion);
   titulo.focus();
-  eventos.emitir('entrada:unido', { codigo, jugador, color, estado });
+  eventos.emitir('entrada:unido', { codigo, jugador, color, opciones: aspecto, estado });
 }

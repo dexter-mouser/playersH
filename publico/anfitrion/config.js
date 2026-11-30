@@ -24,7 +24,7 @@ export const configuracion = {
     expulsar: 'Expulsar',
     confirmarExpulsar: '¿Seguro? Expulsar',
     etiquetaExpulsar: 'Expulsar a {nombre}',
-    // Mensajes pre hechos, en el orden de la rueda: arriba, derecha, abajo, izquierda
+    // Mensajes prescritos: el celular envía el índice (mismo orden que publico/control/config.js)
     mensajes: ['¡Hola!', '¡Vamos!', 'Jaja', 'Adiós'],
     tituloMundo: 'Sala',
     etiquetaUnirse: 'Únete con',

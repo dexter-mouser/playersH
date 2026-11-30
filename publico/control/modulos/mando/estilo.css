@@ -11,145 +11,245 @@ body.modo-mando .contenedor {
   padding: 0;
 }
 
+/* Colores azul y amarillo: solo dentro del mando */
 .mando {
-  --tamano-boton: clamp(64px, 24vh, 96px);
-  --tamano-joystick: clamp(170px, 56vh, 260px);
+  --mando-fondo: #141b2d;
+  --mando-tarjeta: #1e2740;
+  --mando-tarjeta-alta: #2a3556;
+  --mando-amarillo: #f4c21f;
+  --mando-amarillo-hover: #ffd54d;
+  --mando-sobre-amarillo: #141b2d;
+  --mando-texto: #f1f4fb;
+  --mando-texto-suave: #b9c2d9;
+  --mando-sombra: #0a0f1c;
+  --mando-verde: #4ade80;
+  --mando-gris: #8d96ab;
+  --color-foco: #fff3b0;
+
+  --tamano-boton: clamp(56px, 24vh, 92px);
+  --tamano-joystick: clamp(120px, 52vh, 230px);
+  --desfase-botones: calc(var(--tamano-boton) * 0.3);
   position: fixed;
   inset: 0;
   overflow: auto;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   align-items: center;
-  padding: max(var(--espacio-3), env(safe-area-inset-top)) max(var(--espacio-5), env(safe-area-inset-right))
-    max(var(--espacio-3), env(safe-area-inset-bottom)) max(var(--espacio-5), env(safe-area-inset-left));
+  gap: var(--espacio-2) var(--espacio-3);
+  padding: max(var(--espacio-2), env(safe-area-inset-top)) max(var(--espacio-4), env(safe-area-inset-right))
+    max(var(--espacio-2), env(safe-area-inset-bottom)) max(var(--espacio-4), env(safe-area-inset-left));
+  background: var(--mando-fondo);
+  color: var(--mando-texto);
 }
 
-/* Cabecera: nombre con un mini aro del color del jugador y, a la derecha, pantalla completa */
+/* Cabecera en barra: personaje y nombre a la izquierda; conexión y ajustes a la derecha */
 .mando__cabecera {
-  position: relative;
   grid-row: 1;
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-height: 44px;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  min-height: 52px;
+  padding: var(--espacio-1) var(--espacio-2);
+  background: var(--mando-tarjeta);
+  border: 2px solid var(--mando-amarillo);
+  border-radius: 14px;
 }
 
-.mando__pantalla {
-  position: absolute;
-  right: 0;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
+.mando__perfil,
+.mando__acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  min-width: 0;
 }
 
-.mando__pantalla .icono {
-  inline-size: 22px;
-  block-size: 22px;
+.mando__miniatura {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  background: var(--mando-fondo);
+  border: 2px solid var(--mando-amarillo);
+  border-radius: 50%;
 }
 
 .mando__jugador {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--fuente-pixel);
+  font-size: var(--texto-lg);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mando__conexion {
   display: flex;
   align-items: center;
   gap: var(--espacio-2);
   margin: 0;
-  font-family: var(--fuente-pixel);
-  font-size: var(--texto-lg);
-  font-weight: 700;
-}
-
-.mando__aro {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 5px solid var(--color-jugador);
-  flex-shrink: 0;
-}
-
-/* Estado en un panel pequeño */
-.mando__estado {
-  grid-row: 2;
-  grid-column: 1 / -1;
-  justify-self: center;
-  min-height: 2.25rem;
-  margin: var(--espacio-1) 0 0;
-  padding: var(--espacio-1) var(--espacio-3);
   font-size: var(--texto-sm);
-  color: var(--color-texto-secundario);
+  color: var(--mando-texto);
+  white-space: nowrap;
 }
 
-.mando__estado:empty {
-  visibility: hidden;
+.mando__punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mando-verde);
 }
 
-/* Joystick: base circular con contorno de píxel y perilla con bisel; abajo, a mano del pulgar */
+.mando__conexion--perdida .mando__punto {
+  background: var(--mando-gris);
+}
+
+.mando__ajustes {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--mando-amarillo);
+  background: var(--mando-fondo);
+  border: 2px solid var(--mando-amarillo);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.mando__ajustes-icono {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+/* Joystick: base azul con borde amarillo grueso y perilla con bisel; a mano del pulgar */
 .joystick {
-  grid-row: 3;
+  grid-row: 2;
   grid-column: 1;
   justify-self: start;
-  align-self: end;
+  align-self: center;
   position: relative;
   width: var(--tamano-joystick);
   aspect-ratio: 1;
   border-radius: 50%;
-  border: calc(var(--grosor-contorno) * 2) solid var(--color-contorno);
-  background: var(--color-superficie);
+  border: 6px solid var(--mando-amarillo);
+  background: var(--mando-tarjeta);
   box-shadow:
-    inset 0 4px 0 var(--color-contorno),
-    inset 0 0 0 4px var(--color-superficie-alta),
-    var(--sombra-dura);
+    inset 0 0 0 5px var(--mando-fondo),
+    0 5px 0 var(--mando-sombra);
   display: grid;
   place-items: center;
   touch-action: none;
 }
 
-/* Anillo de correr: llevar el dedo hasta él hace correr al personaje */
-.joystick__correr {
-  position: absolute;
-  inset: calc((1 - var(--umbral-correr, 0.9)) * 50%);
-  border-radius: 50%;
-  border: var(--grosor-contorno) dashed var(--color-borde);
-  pointer-events: none;
-}
-
 .joystick:focus-visible {
   outline: 3px solid var(--color-foco);
-  outline-offset: 4px;
+  outline-offset: 5px;
 }
 
 .joystick--activo {
-  outline: 3px solid var(--color-acento);
-  outline-offset: 2px;
+  border-color: var(--mando-amarillo-hover);
+  outline: 3px solid var(--mando-amarillo-hover);
+  outline-offset: 3px;
 }
 
 .joystick__perilla {
-  width: 40%;
+  width: 42%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--color-superficie-alta);
-  border: var(--grosor-contorno) solid var(--color-contorno);
+  background: var(--mando-tarjeta-alta);
+  border: 3px solid var(--mando-amarillo);
   box-shadow:
-    inset 0 4px 0 var(--color-bisel),
-    inset 0 -4px 0 var(--color-contorno),
-    var(--sombra-dura);
+    inset 0 6px 0 rgb(255 255 255 / 22%),
+    inset 0 -6px 0 rgb(0 0 0 / 35%),
+    0 4px 0 var(--mando-sombra);
   pointer-events: none;
 }
 
-/* Botones en rombo: Y arriba, X izquierda, A derecha, B abajo */
-.mando__botones {
-  grid-row: 3;
+/* Centro: personaje sobre su plataforma y botón de mensajes debajo */
+.mando__centro {
+  grid-row: 2;
   grid-column: 2;
-  justify-self: end;
-  align-self: end;
-  display: grid;
-  grid-template-areas:
-    '. y .'
-    'x . a'
-    '. b .';
+  position: relative;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-items: center;
-  gap: clamp(0px, 1vh, 6px) clamp(2px, 1vw, 8px);
+  gap: var(--espacio-2);
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+}
+
+.mando__figura {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+}
+
+.mando__estado {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  padding: var(--espacio-1) var(--espacio-3);
+  font-size: var(--texto-sm);
+  color: var(--mando-texto);
+  background: var(--mando-tarjeta);
+  border: 2px solid var(--mando-amarillo);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Vacío: invisible pero presente, así la región viva anuncia el primer texto */
+.mando__estado:empty {
+  visibility: hidden;
+}
+
+.mando__mensajes,
+.mando__opcion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  min-height: 44px;
+  padding: 0 var(--espacio-4);
+  font-family: var(--fuente-pixel);
+  font-size: var(--texto-md);
+  font-weight: 700;
+  color: var(--mando-texto);
+  background: var(--mando-tarjeta);
+  border: 3px solid var(--mando-amarillo);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 var(--mando-sombra);
+  cursor: pointer;
+  transition:
+    transform var(--duracion-corta) ease-out,
+    box-shadow var(--duracion-corta) ease-out,
+    background-color var(--duracion-corta) ease-out;
+}
+
+.mando__mensajes-icono,
+.mando__opcion-icono {
+  inline-size: 20px;
+  block-size: 20px;
+  flex-shrink: 0;
+}
+
+/* Botones A, X, B, Y: rejilla 2 × 2 con la columna derecha más baja */
+.mando__botones {
+  grid-row: 2;
+  grid-column: 3;
+  justify-self: end;
+  align-self: center;
+  display: grid;
+  grid-template-columns: repeat(2, var(--tamano-boton));
+  grid-auto-rows: var(--tamano-boton);
+  gap: var(--espacio-2);
+  padding-bottom: var(--desfase-botones);
 }
 
 .mando__boton {
@@ -163,14 +263,13 @@ body.modo-mando .contenedor {
   padding: 0;
   border-radius: 50%;
   font-family: var(--fuente-pixel);
-  font-size: calc(var(--tamano-boton) * 0.42);
   font-weight: 700;
-  color: var(--color-letra, var(--color-texto));
-  background: var(--color-superficie-alta);
-  border: calc(var(--grosor-contorno) * 1.5) solid var(--color-contorno);
+  color: var(--mando-texto);
+  background: var(--mando-tarjeta);
+  border: 4px solid var(--mando-amarillo);
   box-shadow:
-    inset 0 3px 0 var(--color-bisel),
-    var(--sombra-dura);
+    inset 0 4px 0 rgb(255 255 255 / 12%),
+    0 5px 0 var(--mando-sombra);
   touch-action: none;
   cursor: pointer;
   transition:
@@ -179,90 +278,201 @@ body.modo-mando .contenedor {
     background-color var(--duracion-corta) ease-out;
 }
 
-.mando__boton--a {
-  grid-area: a;
-  --color-letra: var(--color-sobre-acento);
-  background: var(--color-acento);
+/* X (correr) va relleno de amarillo como destacado */
+.mando__boton--x {
+  color: var(--mando-sobre-amarillo);
+  background: var(--mando-amarillo);
   box-shadow:
-    inset 0 3px 0 color-mix(in srgb, var(--color-acento) 60%, white),
-    var(--sombra-dura);
+    inset 0 4px 0 rgb(255 255 255 / 40%),
+    0 5px 0 var(--mando-sombra);
 }
 
-/* Icono de la acción y letra del botón */
+.mando__boton--x,
+.mando__boton--y {
+  translate: 0 var(--desfase-botones);
+}
+
 .mando__icono {
-  inline-size: 44%;
-  block-size: 44%;
+  inline-size: 42%;
+  block-size: 42%;
 }
 
 .mando__letra {
-  font-size: calc(var(--tamano-boton) * 0.2);
+  font-size: max(14px, calc(var(--tamano-boton) * 0.2));
   line-height: 1;
 }
 
-/* Letras de B, X e Y coloreadas con suavidad para no chocar con los colores de jugador */
-.mando__boton--b {
-  grid-area: b;
-  --color-letra: color-mix(in srgb, var(--color-exito) 55%, var(--color-texto));
-}
-
-.mando__boton--x {
-  grid-area: x;
-  --color-letra: color-mix(in srgb, var(--color-info) 55%, var(--color-texto));
-}
-
-.mando__boton--y {
-  grid-area: y;
-  --color-letra: color-mix(in srgb, var(--color-aviso) 55%, var(--color-texto));
-}
-
+/* Hover, foco, pulsado y deshabilitado */
 @media (hover: hover) {
-  .mando__boton:not(.mando__boton--a):hover {
-    background: color-mix(in srgb, var(--color-superficie-alta) 80%, white);
+  .mando__boton:not(.mando__boton--x):hover,
+  .mando__mensajes:not([aria-disabled='true']):hover,
+  .mando__opcion:hover,
+  .mando__ajustes:hover {
+    background: var(--mando-tarjeta-alta);
   }
 
-  .mando__boton--a:hover {
-    background: var(--color-acento-hover);
+  .mando__boton--x:hover {
+    background: var(--mando-amarillo-hover);
   }
 }
 
-.mando__boton:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-
-.mando__boton:focus-visible {
+.mando__boton:focus-visible,
+.mando__mensajes:focus-visible,
+.mando__opcion:focus-visible,
+.mando__ajustes:focus-visible,
+.mando__panel-cerrar:focus-visible {
   outline: 3px solid var(--color-foco);
-  outline-offset: 4px;
+  outline-offset: 3px;
 }
 
 .mando__boton--pulsado,
 .mando__boton[aria-pressed='true'] {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 4px 0 rgb(255 255 255 / 12%),
+    0 1px 0 var(--mando-sombra);
+}
+
+.mando__mensajes:not([aria-disabled='true']):active,
+.mando__opcion:active,
+.mando__ajustes:active {
   transform: translateY(3px);
-  box-shadow:
-    inset 0 3px 0 var(--color-bisel),
-    var(--sombra-pulsada);
+  box-shadow: 0 1px 0 var(--mando-sombra);
 }
 
-.mando__boton--a.mando__boton--pulsado {
-  box-shadow:
-    inset 0 3px 0 color-mix(in srgb, var(--color-acento) 60%, white),
-    var(--sombra-pulsada);
+.mando__mensajes[aria-disabled='true'] {
+  color: var(--mando-texto-suave);
+  border-style: dashed;
+  border-color: var(--mando-gris);
+  box-shadow: none;
+  opacity: 0.75;
+  cursor: not-allowed;
 }
 
-/* Poca altura (horizontal con zoom): todo más pequeño y sin panel de estado vacío */
+/* Paneles de mensajes y ajustes */
+.mando__panel {
+  width: min(92vw, 420px);
+  max-height: 92vh;
+  padding: 0;
+  overflow: auto;
+  color: var(--mando-texto);
+  background: var(--mando-tarjeta);
+  border: 3px solid var(--mando-amarillo);
+  border-radius: 18px;
+  box-shadow: 0 6px 0 var(--mando-sombra);
+}
+
+.mando__panel::backdrop {
+  background: rgb(10 15 28 / 75%);
+}
+
+.mando__panel-contenido {
+  display: grid;
+  gap: var(--espacio-3);
+  padding: var(--espacio-3) var(--espacio-4) var(--espacio-4);
+}
+
+.mando__panel-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+}
+
+.mando__panel-titulo {
+  margin: 0;
+  font-family: var(--fuente-pixel);
+  font-size: var(--texto-lg);
+  color: var(--mando-amarillo);
+}
+
+.mando__panel-cerrar {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--mando-texto);
+  background: var(--mando-fondo);
+  border: 2px solid var(--mando-amarillo);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.mando__panel-icono {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+.mando__mensajes-lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-3);
+}
+
+.mando__ajustes-lista {
+  display: grid;
+  gap: var(--espacio-3);
+}
+
+.mando__opcion {
+  border-radius: 14px;
+}
+
+.mando__opcion--mensaje {
+  min-height: 56px;
+  font-size: var(--texto-lg);
+}
+
+.mando__opcion--interruptor {
+  justify-content: space-between;
+}
+
+.mando__interruptor-estado {
+  padding: 2px var(--espacio-3);
+  font-size: var(--texto-sm);
+  color: var(--mando-texto-suave);
+  background: var(--mando-fondo);
+  border-radius: 999px;
+}
+
+.mando__opcion--interruptor[aria-checked='true'] .mando__interruptor-estado,
+.mando__opcion[aria-pressed='true'] {
+  color: var(--mando-sobre-amarillo);
+  background: var(--mando-amarillo);
+}
+
+.mando__opcion--salir {
+  color: #ffd2d2;
+  border-color: #ff8a8a;
+}
+
+.mando__opcion--confirmar {
+  color: #3b0a0a;
+  background: #ff8a8a;
+  border-color: #ff8a8a;
+}
+
+@media (hover: hover) {
+  .mando__opcion--confirmar:hover {
+    background: #ffa3a3;
+  }
+}
+
+/* Poca altura (horizontal con zoom): todo más pequeño */
 @media (max-height: 420px) {
   .mando {
-    --tamano-boton: clamp(52px, 21vh, 76px);
-    --tamano-joystick: clamp(130px, 52vh, 200px);
+    --tamano-boton: clamp(52px, 22vh, 76px);
+    --tamano-joystick: clamp(120px, 50vh, 190px);
+    gap: var(--espacio-1) var(--espacio-3);
   }
 
-  .mando__estado:empty {
-    display: none;
+  .mando__cabecera {
+    min-height: 48px;
   }
 
-  .mando__estado {
-    min-height: 0;
-    margin: 0;
+  .mando__jugador {
+    font-size: var(--texto-md);
   }
 }
 
@@ -293,7 +503,7 @@ body.modo-mando .contenedor {
     grid-template-rows: 1fr;
   }
 
-  .mando > :not(.mando__girar) {
+  .mando > :not(.mando__girar, dialog) {
     display: none;
   }
 
@@ -305,12 +515,15 @@ body.modo-mando .contenedor {
     max-width: 280px;
     padding: var(--espacio-5);
     text-align: center;
+    color: var(--mando-texto);
+    background: var(--mando-tarjeta);
+    border: 3px solid var(--mando-amarillo);
   }
 
   .mando__icono-giro {
     inline-size: 64px;
     block-size: 64px;
-    color: var(--color-acento);
+    color: var(--mando-amarillo);
   }
 
   .mando__girar-texto {
@@ -338,7 +551,13 @@ body.modo-mando .contenedor {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mando__boton {
+  .mando__boton,
+  .mando__mensajes,
+  .mando__opcion {
     transition: none;
+  }
+
+  .mando--golpe {
+    animation: none;
   }
 }

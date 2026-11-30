@@ -165,12 +165,13 @@ function crearPreparador(bloques, interpolador, datosJugadores, pasos, movimient
     animaciones.olvidarAusentes(ids);
     return visibles.map((jugador) => {
       const suelo = bloqueBajo(bloques, jugador.x, jugador.y, jugador.z)?.alto ?? 0;
-      const { mirarIzquierda, moviendose } = movimientos.actualizar(jugador);
+      const { mirarIzquierda, deEspaldas, moviendose } = movimientos.actualizar(jugador);
       const estado = { accion: jugador.accion, corriendo: jugador.corriendo, moviendose, enAire: estaEnElAire(jugador.z, suelo) };
       return {
         ...jugador,
         ...datosJugadores.get(jugador.id),
         mirarIzquierda,
+        deEspaldas,
         ...animaciones.actualizar(jugador.id, elegirAnimacion(estado), segundos),
         movimientoReducido: movimientoReducido.activo,
         suelo,

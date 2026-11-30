@@ -10,7 +10,24 @@ export const configuracion = {
     recorridoPerilla: 0.6, // Fracción del radio que se desplaza la perilla
     repeticionesReposo: 3, // Veces que se envía el reposo por si se pierde un paquete
     vibracionGolpe: [90, 60, 90], // Patrón (ms) al recibir un empujón
-    umbralCorrer: 0.9, // Igual que config/general.js → mundo.umbralCorrer: marca el anillo de correr del joystick
+    claveVibracion: 'playersh:vibracion', // localStorage: interruptor de vibración (activa por defecto)
+    // Animación del personaje del mando según la entrada local
+    figura: {
+      duracionSaltoS: 1.25, // 16 fotogramas de saltar a 13 fps
+      duracionEmpujeS: 0.45,
+      umbralIzquierda: 0.2, // |x| mínima para girar de lado
+      umbralEspalda: 0.3, // |y| mínima para mirar de frente o de espaldas
+      fraccionAltura: 0.62, // Parte del alto del canvas que ocupa el personaje
+      dprMaximo: 2,
+      miniatura: { tamano: 36, alturaPersonaje: 92, piesY: 82 }, // piesY: la cara queda en el centro del círculo
+      plataforma: {
+        cima: '#9aa3b2',
+        ladoIzquierdo: '#6f7787',
+        ladoDerecho: '#5a6170',
+        contorno: '#0b0f1a',
+        grosorContorno: 2,
+      },
+    },
   },
   // Reintentos de sala:reconectar (el servidor puede tardar en notar la caída del socket viejo)
   reconexion: {
@@ -57,7 +74,20 @@ export const configuracion = {
     botonBailar: 'Y: bailar',
     botonSaltar: 'A: saltar',
     botonEmpujar: 'B: empujar',
-    botonMensajes: 'X: mensajes (mantén y elige con el joystick)',
+    botonCorrer: 'X: correr (mantén pulsado)',
+    botonMensajes: 'Mensajes',
+    mensajes: ['¡Hola!', '¡Vamos!', 'Jaja', 'Adiós'],
+    tituloMensajes: 'Mensajes',
+    mensajesSoloEnJuego: 'Los mensajes se activan cuando empieza la partida',
+    cerrar: 'Cerrar',
+    conectado: 'Conectado',
+    ajustes: 'Ajustes',
+    tituloAjustes: 'Ajustes',
+    vibracion: 'Vibración',
+    activada: 'Activada',
+    desactivada: 'Desactivada',
+    salirSala: 'Salir de la sala',
+    confirmarSalir: '¿Seguro? Salir',
     reconectando: 'Reconectando…',
     pulsaListo: 'Pulsa Y cuando estés listo',
     esperandoDemas: 'Listo. Esperando a los demás…',

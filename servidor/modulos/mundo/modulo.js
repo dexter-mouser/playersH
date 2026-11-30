@@ -30,7 +30,6 @@ export default {
       const jugador = mundos.get(codigo)?.get(id);
       if (!jugador) return;
       jugador.entrada = crearEntradaReposo();
-      jugador.rueda = null; // Sin rueda abierta, así no sale una burbuja al soltar X por la caída
     }
 
     eventos.on('sala:empezada', ({ codigo, jugadores }) => {
@@ -41,6 +40,13 @@ export default {
     eventos.on('jugador:sale', ({ codigo, id }) => mundos.get(codigo)?.delete(id));
     eventos.on('sala:cerrada', ({ codigo }) => mundos.delete(codigo));
     eventos.on('jugador:desconectado', ({ codigo, id }) => ponerEnReposo(codigo, id));
+    // Mensaje prescrito del mando (índice ya validado)
+    eventos.on('mando:mensaje', ({ codigo, id, indice }) => {
+      const jugador = mundos.get(codigo)?.get(id);
+      if (!jugador) return;
+      jugador.burbuja = indice;
+      jugador.segundosBurbuja = ajustes.segundosBurbuja;
+    });
     eventos.on('mando:entrada', ({ codigo, id, entrada }) => guardarEntrada(codigo, id, entrada));
 
     // Bucle fijo; el estado se envía al anfitrión con menos frecuencia
@@ -75,14 +81,13 @@ const redondear = (valor) => Math.round(valor * 1000) / 1000;
 function enviarEstado(io, codigo, jugadores) {
   io.to(canalAnfitrion(codigo)).volatile.emit('mundo:estado', {
     t: Date.now(),
-    jugadores: jugadores.map(({ id, x, y, z, accion, corriendo, rueda, burbuja }) => ({
+    jugadores: jugadores.map(({ id, x, y, z, accion, corriendo, burbuja }) => ({
       id,
       x: redondear(x),
       y: redondear(y),
       z: redondear(z),
       accion,
       corriendo,
-      rueda,
       burbuja,
     })),
   });

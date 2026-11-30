@@ -30,6 +30,7 @@ export function respuestaJugador(sala, jugador, config) {
     jugador: datosPublicos(jugador),
     token: jugador.token,
     colores: config.colores,
+    aspecto: config.aspecto, // Listas de colores del personaje: el mando lo dibuja con su aspecto
     estado: sala.estado,
   };
 }

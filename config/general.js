@@ -63,7 +63,6 @@ export const general = {
     baldosas: 8,
     velocidad: 2.5, // baldosas por segundo al andar
     velocidadCorrer: 4, // baldosas por segundo al correr
-    umbralCorrer: 0.9, // Inclinación del joystick a partir de la que se corre
     radioPersonaje: 0.3,
     ticksPorSegundo: 60,
     envioPorSegundo: 20,
@@ -91,7 +90,8 @@ export const general = {
 
     // Gestos y mensajes
     segundosBurbuja: 3,
-    umbralRueda: 0.5, // Inclinación mínima del joystick para elegir un mensaje
+    totalMensajes: 4, // Mismo número que los textos del anfitrión y del control
+    segundosEntreMensajes: 1,
   },
 
   // Módulos del servidor que se cargan al arrancar (nombre de carpeta en servidor/modulos)
