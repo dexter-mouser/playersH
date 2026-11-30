@@ -181,6 +181,27 @@ function fundirIslotes(clases, ancho, alto) {
   });
 }
 
+// Brillos sueltos del pelo (motas claras de la ilustración): pequeños grupos de detalle claro que tocan el pelo
+const BRILLO_MAXIMO = 3; // píxeles de un grupo claro para contar como mota
+function tocaClase(clases, ancho, alto, indice, clase) {
+  const x = indice % ancho;
+  const y = Math.floor(indice / ancho);
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const [vx, vy] = [x + dx, y + dy];
+      if (vx >= 0 && vy >= 0 && vx < ancho && vy < alto && clases[vy * ancho + vx] === clase) return true;
+    }
+  }
+  return false;
+}
+
+function fundirBrillosDelPelo(clases, ancho, alto) {
+  const mascara = clases.map((clase) => (clase === CLASE.claro ? 1 : 0));
+  agrupar(mascara, ancho, alto)
+    .filter((grupo) => grupo.length <= BRILLO_MAXIMO && grupo.some((indice) => tocaClase(clases, ancho, alto, indice, CLASE.pelo)))
+    .forEach((grupo) => grupo.forEach((indice) => (clases[indice] = CLASE.pelo)));
+}
+
 // Borde de la silueta (vecino transparente o fuera del recorte, en 4 direcciones)
 function esBorde(clases, ancho, alto, x, y) {
   return [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].some(
@@ -217,6 +238,7 @@ export function clasificar({ ancho, alto, datos }) {
   for (let pasada = 0; pasada < LIMPIEZA.pasadas; pasada++) filtrarPorVecinos(clases, luz, ancho, alto);
   fundirIslotes(clases, ancho, alto);
   marcarTonosFijos(clases, luz, ancho, alto);
+  fundirBrillosDelPelo(clases, ancho, alto);
   return { clases, luz };
 }
 

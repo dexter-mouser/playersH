@@ -128,11 +128,9 @@ export function mostrarPersonaje({ raiz, configuracion }, datos, { alVolver, alE
   vista.titulo.focus();
 
   const aspecto = aspectoInicial(partesAspecto, datos.opciones);
-  const movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const previa = crearVistaPrevia(vista.canvas, {
     opciones: datos.opciones,
     hexJugador: datos.hexColor,
-    movimientoReducido,
     medidas,
   });
   const redibujar = () => previa.dibujar({ ...aspecto });

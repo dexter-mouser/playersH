@@ -60,12 +60,12 @@ function avanzarVertical(jugador, segundos, config) {
   }
 }
 
-// Correr con la inclinación en el umbral o más; si no, la velocidad escala con la inclinación
+// Correr con X y joystick movido; si no, la velocidad escala con la inclinación
 function caminar(jugador, segundos, config) {
   const ejes = ejesDeMovimiento(jugador);
   const direccion = pantallaAMundo(ejes.x, ejes.y);
   const magnitud = Math.hypot(direccion.x, direccion.y);
-  jugador.corriendo = magnitud > 0 && magnitud >= config.umbralCorrer;
+  jugador.corriendo = jugador.entrada.botones.x && magnitud > 0;
   if (magnitud > 0) jugador.mira = { x: direccion.x / magnitud, y: direccion.y / magnitud };
   const velocidad = jugador.corriendo ? config.velocidadCorrer : config.velocidad * magnitud;
   const factor = magnitud > 0 ? (velocidad * segundos) / magnitud : 0;
@@ -106,12 +106,12 @@ export function crearPersonaje(id, posicion) {
     corriendo: false,
     mira: { x: 1, y: 0 },
     impulso: { x: 0, y: 0 },
-    rueda: null,
     burbuja: null,
     segundosBurbuja: 0,
     segundosEmpujar: 0,
     segundosHerido: 0,
     segundosEnfriamientoEmpuje: 0,
+    golpeado: false, // Empujado en este tick: se avisa a su celular
   };
 }
 

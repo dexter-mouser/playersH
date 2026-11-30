@@ -27,7 +27,4 @@ export const COLORES = {
   globoFondo: '#f4efe6',
   globoTexto: '#1d1a17',
   globoContorno: '#14110e',
-  etiquetaFondo: 'rgba(20, 17, 14, 0.85)',
-  etiquetaTexto: '#f4efe6',
-  etiquetaElegidaTexto: '#14110e',
 };

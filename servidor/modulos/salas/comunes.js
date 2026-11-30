@@ -1,4 +1,4 @@
-import { canalSala as canal } from '../../nucleo/canales.js';
+import { canalSala as canal, canalJugador } from '../../nucleo/canales.js';
 import { datosPublicos } from './salas.js';
 import { normalizarCodigo } from './validacion.js';
 
@@ -19,7 +19,7 @@ export function vincularJugador(socket, sala, jugador) {
   socket.data.rol = 'jugador';
   socket.data.codigoSala = sala.codigo;
   socket.data.jugadorId = jugador.id;
-  socket.join(canal(sala.codigo));
+  socket.join([canal(sala.codigo), canalJugador(sala.codigo, jugador.id)]);
 }
 
 // Única respuesta que lleva el token, solo para su dueño
@@ -30,6 +30,7 @@ export function respuestaJugador(sala, jugador, config) {
     jugador: datosPublicos(jugador),
     token: jugador.token,
     colores: config.colores,
+    aspecto: config.aspecto, // Listas de colores del personaje: el mando lo dibuja con su aspecto
     estado: sala.estado,
   };
 }

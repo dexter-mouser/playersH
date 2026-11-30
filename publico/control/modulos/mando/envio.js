@@ -1,5 +1,6 @@
 import { socket } from '/nucleo/servicios/conexion.js';
 import { crearJoystick, capturarPuntero } from '/control/modulos/mando/joystick.js';
+import { vibrar } from '/control/modulos/mando/vibracion.js';
 
 // Teclas que activan un botón del mando (WCAG 2.1.1)
 const TECLAS_BOTON = [' ', 'Enter'];
@@ -12,7 +13,7 @@ function enlazarBoton({ boton, tecla, estaActivo, estado, alCambiar, vibracionMs
     estado.botones[tecla] = pulsado;
     alCambiar();
     boton.classList.toggle(CLASE_PULSADO, pulsado);
-    if (pulsado) navigator.vibrate?.(vibracionMs);
+    if (pulsado) vibrar(vibracionMs);
   };
 
   boton.addEventListener('pointerdown', (evento) => {
@@ -63,7 +64,7 @@ function enlazarControles(vista, configuracionMando, modo, estado, alCambiar) {
 }
 
 // Envía la entrada a ritmo fijo; al quedar en reposo repite el estado vacío varias veces
-// por si se pierde algún paquete volátil
+// por si se pierde algún paquete volátil. Devuelve el estado local (lo lee el personaje) y detener()
 export function iniciarEnvio(vista, configuracionMando, modo) {
   const { envioPorSegundo, repeticionesReposo } = configuracionMando;
   const estado = { x: 0, y: 0, botones: { a: false, b: false, x: false, y: false } };
@@ -72,7 +73,7 @@ export function iniciarEnvio(vista, configuracionMando, modo) {
 
   enlazarControles(vista, configuracionMando, modo, estado, () => (hayCambios = true));
 
-  return setInterval(() => {
+  const temporizador = setInterval(() => {
     const { a, b, x, y } = estado.botones;
     const enReposo = estado.x === 0 && estado.y === 0 && !a && !b && !x && !y;
     if (enReposo) {
@@ -83,4 +84,5 @@ export function iniciarEnvio(vista, configuracionMando, modo) {
     socket.volatile.emit('control:entrada', { x: estado.x, y: estado.y, botones: { ...estado.botones } });
     hayCambios = false;
   }, 1000 / envioPorSegundo);
+  return { estado, detener: () => clearInterval(temporizador) };
 }

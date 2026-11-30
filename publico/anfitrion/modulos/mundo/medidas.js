@@ -60,11 +60,8 @@ export const VETAS = {
 // hace falta (en pantalla) para cambiar de lado
 export const MOVIMIENTO = { suavizadoDireccion: 0.35, fraccionLado: 0.5 };
 
-// Globos: rueda de mensajes y burbuja
+// Globos: burbuja del mensaje
 export const GLOBOS = {
-  fraccionAlturaRueda: 0.6,
-  radioRueda: 0.6,
-  separacionHorizontal: 1.5,
   fuenteMinima: 12,
   fuenteRelativa: 0.2,
   radioEsquina: 4,
@@ -74,6 +71,5 @@ export const GLOBOS = {
   mitadBasePico: 0.7,
   altoBurbuja: 1.8,
   margenBurbuja: 1.4,
-  altoEtiqueta: 1.6,
   correccionVertical: 0.05,
 };

@@ -10,6 +10,7 @@ export default {
   iniciar({ io, config, eventos }) {
     io.on('connection', (socket) => {
       let ultimoEnvio = 0;
+      let ultimoMensaje = 0;
 
       socket.on('control:entrada', (datos) => {
         const { rol, codigoSala, jugadorId } = socket.data;
@@ -25,6 +26,21 @@ export default {
 
         eventos.emit('mando:entrada', { codigo: codigoSala, id: jugadorId, entrada });
         socket.to(canalAnfitrion(codigoSala)).volatile.emit('jugador:entrada', { id: jugadorId, ...entrada });
+      });
+
+      // Mensaje prescrito: índice entero válido y un mensaje cada segundosEntreMensajes
+      socket.on('control:mensaje', (datos) => {
+        const { rol, codigoSala, jugadorId } = socket.data;
+        if (rol !== 'jugador' || !codigoSala || !jugadorId) return;
+
+        const indice = datos?.indice;
+        if (!Number.isInteger(indice) || indice < 0 || indice >= config.mundo.totalMensajes) return;
+
+        const ahora = Date.now();
+        if (ahora - ultimoMensaje < config.mundo.segundosEntreMensajes * 1000) return;
+        ultimoMensaje = ahora;
+
+        eventos.emit('mando:mensaje', { codigo: codigoSala, id: jugadorId, indice });
       });
     });
   },

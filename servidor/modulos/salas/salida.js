@@ -1,6 +1,6 @@
-import { canalSala as canal } from '../../nucleo/canales.js';
+import { canalSala as canal, canalJugador } from '../../nucleo/canales.js';
 import { revisarCuenta, cancelarCuenta } from './cuenta.js';
-import { notificarCambios } from './comunes.js';
+import { notificarCambios, responder } from './comunes.js';
 
 // Anfitrión desconectado: se cierra la sala y se avisa a todos
 function cerrarSala(contexto, sala) {
@@ -41,4 +41,23 @@ export function salir(socket, contexto) {
   notificarCambios(contexto, sala);
   revisarCuenta(contexto, sala);
   programarSalida(contexto, sala, jugador);
+}
+
+// El jugador pide salir desde el mando: deja la sala al momento y su color queda libre
+export function salirVoluntariamente(socket, contexto, ack) {
+  const { registro, eventos } = contexto;
+  const { rol, codigoSala, jugadorId } = socket.data;
+  const sala = rol === 'jugador' && codigoSala && registro.obtener(codigoSala);
+  const jugador = sala && sala.jugadores.get(jugadorId);
+  if (!jugador || jugador.socketId !== socket.id) return responder(ack, { ok: false, error: 'no-existe' });
+
+  clearTimeout(jugador.temporizadorSalida);
+  registro.quitar(sala, jugador.id);
+  socket.leave(canal(sala.codigo));
+  socket.leave(canalJugador(sala.codigo, jugador.id));
+  socket.data = {};
+  eventos.emit('jugador:sale', { codigo: sala.codigo, id: jugador.id });
+  responder(ack, { ok: true });
+  notificarCambios(contexto, sala);
+  revisarCuenta(contexto, sala);
 }

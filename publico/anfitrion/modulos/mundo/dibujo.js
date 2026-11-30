@@ -143,7 +143,7 @@ function dibujarNombre(ctx, personaje, medidas) {
   ctx.fillText(personaje.nombre, pies.x, yTexto);
 }
 
-// jugador: { x, y, z, suelo, nombre, color, conectado, aspecto, opciones, mirarIzquierda, animacion, tiempo, movimientoReducido }
+// jugador: { x, y, z, suelo, nombre, color, conectado, aspecto, opciones, mirarIzquierda, deEspaldas, animacion, tiempo, movimientoReducido }
 export function dibujarJugador(ctx, jugador, medidas) {
   const pies = proyectar(jugador.x, jugador.y, medidas, jugador.z);
 
@@ -157,6 +157,7 @@ export function dibujarJugador(ctx, jugador, medidas) {
     aspecto: jugador.aspecto,
     opciones: jugador.opciones,
     mirarIzquierda: jugador.mirarIzquierda,
+    deEspaldas: jugador.deEspaldas,
     animacion: jugador.animacion,
     movimientoReducido: jugador.movimientoReducido,
     tiempo: jugador.tiempo,

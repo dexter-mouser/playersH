@@ -1,23 +1,45 @@
+import { socket } from '/nucleo/servicios/conexion.js';
 import { crearElemento } from '/nucleo/servicios/dom.js';
 import { crearAnunciador } from '/nucleo/servicios/anunciador.js';
-import { crearIconoGiro } from '/control/modulos/mando/iconos.js';
+import { crearIconoGiro, crearIconoAccion } from '/control/modulos/mando/iconos.js';
 import { iniciarEnvio } from '/control/modulos/mando/envio.js';
 import { iniciarListo } from '/control/modulos/mando/listo.js';
+import { crearCabecera } from '/control/modulos/mando/cabecera.js';
+import { crearAjustes } from '/control/modulos/mando/ajustes.js';
+import { crearMensajes } from '/control/modulos/mando/mensajes.js';
+import { iniciarFigura, dibujarMiniatura } from '/control/modulos/mando/figura.js';
+import { iniciarVibracion, vibrar } from '/control/modulos/mando/vibracion.js';
 
-// Mando del celular: joystick a la izquierda; rombo de botones Y/X/A/B a la derecha
+const CLASE_GOLPE = 'mando--golpe';
+
+// Mando del celular: cabecera, joystick a la izquierda, personaje y mensajes en el centro y botones A/B/X/Y a la derecha
 export default {
   nombre: 'mando',
 
   iniciar({ raiz, eventos, configuracion }) {
-    eventos.escuchar('entrada:unido', ({ jugador, color, estado }) => {
-      const vista = crearVista(configuracion.textos, jugador, color);
+    iniciarVibracion(configuracion.mando.claveVibracion);
+
+    eventos.escuchar('entrada:unido', ({ jugador, color, opciones, estado }) => {
+      const vista = crearVista(configuracion, jugador, color, () => eventos.emitir('mando:salir'));
       raiz.replaceChildren(vista.elemento);
       vista.titulo.focus();
       document.body.classList.add('modo-mando');
       const modo = { enJuego: false };
-      const temporizador = iniciarEnvio(vista, configuracion.mando, modo);
+      const envio = iniciarEnvio(vista, configuracion.mando, modo);
       const listo = iniciarListo(vista, configuracion.textos, estado, jugador.listo === true, (enJuego) => {
         modo.enJuego = enJuego;
+        vista.mensajes.activar(enJuego);
+      });
+      const dejarDeAvisarGolpes = avisarGolpes(vista.elemento, configuracion.mando);
+      const { figura } = configuracion.mando;
+      dibujarMiniatura(vista.miniatura, { aspecto: jugador.aspecto, opciones, cfg: figura });
+      const detenerFigura = iniciarFigura(vista.canvasFigura, {
+        estado: envio.estado,
+        enJuego: () => modo.enJuego,
+        aspecto: jugador.aspecto,
+        opciones,
+        hexJugador: color?.hex,
+        cfg: figura,
       });
 
       // Tras una reconexión se sincroniza con el estado real de la sala
@@ -25,10 +47,14 @@ export default {
         listo.aplicarEstado(estadoSala, actual?.listo);
       });
 
-      // Al salir de la sala (cerrada o sesión perdida) se deja de enviar; la entrada vuelve a su formulario
+      // Al salir de la sala (cerrada, sesión perdida o botón de ajustes) se limpia todo; la entrada vuelve a su formulario
       const dejarDeEscuchar = eventos.escuchar('entrada:salido', () => {
-        clearInterval(temporizador);
+        envio.detener();
         listo.limpiar();
+        dejarDeAvisarGolpes();
+        detenerFigura();
+        vista.limpiarConexion();
+        vista.ajustes.limpiar();
         document.body.classList.remove('modo-mando');
         dejarDeEscucharReconexion();
         dejarDeEscuchar();
@@ -37,10 +63,27 @@ export default {
   },
 };
 
-function crearBoton(letra, etiqueta) {
-  const boton = crearElemento('button', `mando__boton mando__boton--${letra.toLowerCase()}`, letra);
+// Empujón recibido: vibración con su propio patrón y un destello del borde
+function avisarGolpes(elemento, { vibracionGolpe }) {
+  const alGolpe = () => {
+    vibrar(vibracionGolpe);
+    elemento.classList.remove(CLASE_GOLPE);
+    void elemento.offsetWidth; // Reinicia la animación si llegan dos golpes seguidos
+    elemento.classList.add(CLASE_GOLPE);
+  };
+  elemento.addEventListener('animationend', () => elemento.classList.remove(CLASE_GOLPE));
+  socket.on('mundo:golpe', alGolpe);
+  return () => socket.off('mundo:golpe', alGolpe);
+}
+
+// Botón con icono de su acción y su letra; la letra va oculta a lectores (el nombre accesible ya la incluye)
+function crearBoton(letra, etiqueta, accion) {
+  const boton = crearElemento('button', `mando__boton mando__boton--${letra.toLowerCase()}`);
   boton.type = 'button';
   boton.setAttribute('aria-label', etiqueta);
+  const letraVisible = crearElemento('span', 'mando__letra', letra);
+  letraVisible.setAttribute('aria-hidden', 'true');
+  boton.append(crearIconoAccion(accion), letraVisible);
   return boton;
 }
 
@@ -54,17 +97,30 @@ function crearJoystickVista(textos) {
   return { joystick, perilla };
 }
 
+// Rejilla 2 × 2: A y X arriba, B y Y abajo (el orden del DOM es el de lectura)
 function crearBotones(textos) {
   const contenedor = crearElemento('div', 'mando__botones');
-  const botonA = crearBoton('A', textos.botonSaltar);
-  const botonB = crearBoton('B', textos.botonEmpujar);
-  const botonX = crearBoton('X', textos.botonMensajes);
-  const botonY = crearBoton('Y', textos.botonListo);
-  contenedor.append(botonY, botonX, botonA, botonB);
+  const botonA = crearBoton('A', textos.botonSaltar, 'saltar');
+  const botonX = crearBoton('X', textos.botonCorrer, 'correr');
+  const botonB = crearBoton('B', textos.botonEmpujar, 'mano');
+  const botonY = crearBoton('Y', textos.botonListo, 'listo');
+  contenedor.append(botonA, botonX, botonB, botonY);
   return { contenedor, botonA, botonB, botonX, botonY };
 }
 
-function crearVista(textos, jugador, color) {
+// Centro: personaje sobre su plataforma, aviso de estado y botón de mensajes
+function crearCentro(textos) {
+  const centro = crearElemento('div', 'mando__centro');
+  const canvasFigura = crearElemento('canvas', 'mando__figura');
+  canvasFigura.setAttribute('aria-hidden', 'true');
+  const estado = crearElemento('p', 'mando__estado');
+  estado.setAttribute('aria-live', 'polite');
+  const mensajes = crearMensajes(textos);
+  centro.append(canvasFigura, estado, mensajes.boton);
+  return { centro, canvasFigura, estado, mensajes };
+}
+
+function crearVista({ textos, mando }, jugador, color, alSalir) {
   const elemento = crearElemento('section', 'mando');
   elemento.setAttribute('aria-label', textos.mando);
   elemento.style.setProperty('--color-jugador', color?.hex);
@@ -75,15 +131,16 @@ function crearVista(textos, jugador, color) {
   aviso.setAttribute('role', 'status');
   aviso.append(crearIconoGiro(), crearElemento('p', 'mando__girar-texto', textos.girar));
 
-  const cabecera = crearElemento('p', 'mando__jugador');
-  cabecera.append(crearElemento('span', 'mando__aro'), jugador.nombre);
-
+  const ajustes = crearAjustes(textos, mando, alSalir);
+  const { cabecera, miniatura, limpiarConexion } = crearCabecera(textos, jugador, ajustes.boton);
   const { joystick, perilla } = crearJoystickVista(textos);
-  const estado = crearElemento('p', 'mando__estado panel');
-  estado.setAttribute('aria-live', 'polite');
+  const { centro, canvasFigura, estado, mensajes } = crearCentro(textos);
   const { contenedor, botonA, botonB, botonX, botonY } = crearBotones(textos);
   const { region, anunciar } = crearAnunciador(textos.anuncios);
 
-  elemento.append(titulo, aviso, cabecera, estado, region, joystick, contenedor);
-  return { elemento, titulo, joystick, perilla, botonA, botonB, botonX, botonY, estado, anunciar };
+  elemento.append(titulo, aviso, cabecera, region, joystick, centro, contenedor, ajustes.dialogo, mensajes.dialogo);
+  return {
+    elemento, titulo, joystick, perilla, botonA, botonB, botonX, botonY, estado, anunciar,
+    miniatura, canvasFigura, mensajes, ajustes, limpiarConexion,
+  };
 }
