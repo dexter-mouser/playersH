@@ -1,5 +1,6 @@
 import { socket, pedir } from '/nucleo/servicios/conexion.js';
 import { crearElemento } from '/nucleo/servicios/dom.js';
+import { cambiarIcono } from '/control/modulos/mando/iconos.js';
 
 // Cuenta atrás en el panel de estado: el texto visible va con aria-hidden y solo se
 // anuncia una vez, por la región viva aparte
@@ -43,6 +44,7 @@ function crearModo({ botonY, estado }, textos, listoInicial, cuenta, alCambiarMo
     cuenta.parar();
     modo.enJuego = true;
     botonY.setAttribute('aria-label', textos.botonBailar);
+    cambiarIcono(botonY, 'bailar');
     botonY.removeAttribute('aria-pressed'); // Y deja de ser interruptor
     estado.textContent = '';
     alCambiarModo(true);
@@ -53,6 +55,7 @@ function crearModo({ botonY, estado }, textos, listoInicial, cuenta, alCambiarMo
     cuenta.parar();
     modo.enJuego = false;
     botonY.setAttribute('aria-label', textos.botonListo);
+    cambiarIcono(botonY, 'listo');
     alCambiarModo(false);
     mostrarListo();
   }

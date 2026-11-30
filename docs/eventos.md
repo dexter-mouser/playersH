@@ -57,8 +57,10 @@ Estados de la sala: `espera` → `cuenta` → `jugando`. En `jugando` ya no se u
 | Evento | Sentido | Datos |
 |---|---|---|
 | `mundo:estado` | servidor → anfitrión, 20 veces por segundo | `{ t, jugadores: [{ id, x, y, z, accion, corriendo, rueda, burbuja }] }` |
+| `mundo:golpe` | servidor → celular del jugador empujado (no volátil) | — |
 
 - `z`: altura sobre el suelo en baldosas. `accion`: `null`, `'empujar'`, `'herido'` o `'bailar'`. `corriendo`: si va con el joystick a fondo. `rueda`: `null` (cerrada), `-1` (abierta sin elegir) o `0..3`. `burbuja`: `null` o el índice del mensaje.
+- `mundo:golpe` va al canal propio del jugador (`jugador:<código>:<id>`), al que entra su socket al unirse o reconectar; el celular vibra con su propio patrón y destella el borde del mando.
 - El servidor calcula todo 60 veces por segundo (`servidor/modulos/mundo`). El anfitrión dibuja 100 ms en el pasado, interpolando entre los dos estados que rodean ese instante.
 
 Controles en la sala:

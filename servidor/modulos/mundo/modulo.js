@@ -1,4 +1,4 @@
-import { canalAnfitrion } from '../../nucleo/canales.js';
+import { canalAnfitrion, canalJugador } from '../../nucleo/canales.js';
 import { crearEntradaReposo } from './acciones.js';
 import { avanzar, crearPersonaje, puntoDeAparicion } from './fisica.js';
 
@@ -54,11 +54,21 @@ export default {
       for (const [codigo, mundo] of mundos) {
         const jugadores = [...mundo.values()];
         avanzar(jugadores, segundosPorTick, ajustes);
+        avisarGolpes(io, codigo, jugadores);
         if (toca) enviarEstado(io, codigo, jugadores);
       }
     }, 1000 * segundosPorTick);
   },
 };
+
+// Al celular de cada jugador empujado en este tick: vibra al recibir el golpe
+function avisarGolpes(io, codigo, jugadores) {
+  for (const jugador of jugadores) {
+    if (!jugador.golpeado) continue;
+    jugador.golpeado = false;
+    io.to(canalJugador(codigo, jugador.id)).emit('mundo:golpe');
+  }
+}
 
 const redondear = (valor) => Math.round(valor * 1000) / 1000;
 

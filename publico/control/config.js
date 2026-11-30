@@ -9,6 +9,8 @@ export const configuracion = {
     zonaMuerta: 0.12, // Inclinación mínima del joystick para moverse
     recorridoPerilla: 0.6, // Fracción del radio que se desplaza la perilla
     repeticionesReposo: 3, // Veces que se envía el reposo por si se pierde un paquete
+    vibracionGolpe: [90, 60, 90], // Patrón (ms) al recibir un empujón
+    umbralCorrer: 0.9, // Igual que config/general.js → mundo.umbralCorrer: marca el anillo de correr del joystick
   },
   // Reintentos de sala:reconectar (el servidor puede tardar en notar la caída del socket viejo)
   reconexion: {
@@ -50,6 +52,7 @@ export const configuracion = {
     anuncios: { cuenta: 'Empieza en {n}', cancelada: 'Cuenta atrás cancelada' },
     opcionDeTotal: '{n} de {total}',
     girar: 'Gira el celular en horizontal para jugar.',
+    pantallaCompleta: 'Pantalla completa',
     botonListo: 'Y: listo',
     botonBailar: 'Y: bailar',
     botonSaltar: 'A: saltar',

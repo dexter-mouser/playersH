@@ -112,6 +112,7 @@ export function crearPersonaje(id, posicion) {
     segundosEmpujar: 0,
     segundosHerido: 0,
     segundosEnfriamientoEmpuje: 0,
+    golpeado: false, // Empujado en este tick: se avisa a su celular
   };
 }
 

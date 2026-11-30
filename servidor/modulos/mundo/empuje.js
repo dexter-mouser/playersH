@@ -27,6 +27,7 @@ function aplicarImpulso(empujador, empujado, ajustes) {
   const direccion = distancia === 0 ? empujador.mira : { x: dx / distancia, y: dy / distancia };
   empujado.impulso = { x: direccion.x * ajustes.fuerzaEmpuje, y: direccion.y * ajustes.fuerzaEmpuje };
   empujado.segundosHerido = ajustes.segundosHerido;
+  empujado.golpeado = true; // Se avisa a su celular al terminar el tick
 }
 
 // B en flanco de subida: empuja si no está herido ni en enfriamiento
