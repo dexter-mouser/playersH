@@ -34,6 +34,8 @@ function crearGrupoColor(textos) {
   const grupo = crearElemento('fieldset', 'colores');
   grupo.append(crearElemento('legend', 'campo__etiqueta', textos.leyendaColor));
   const opciones = crearElemento('div', 'colores__opciones');
+  // Las fichas aparecen al completar el código: se anuncian para el lector de pantalla
+  opciones.setAttribute('aria-live', 'polite');
   const error = crearAvisoError('entrada-color-error');
   grupo.setAttribute('aria-describedby', error.id);
   grupo.append(opciones, error);

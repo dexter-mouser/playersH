@@ -52,10 +52,13 @@ export function crearVistaPrevia(canvas, { opciones, hexJugador, movimientoReduc
   canvas.height = medidas.alto * dpr;
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
-  const servicio = cargarServicio();
+  // Una sola espera compartida: el servicio y su hoja de sprites; todas las llamadas a dibujar la esperan
+  const servicio = cargarServicio().then(async (modulo) => {
+    if (modulo?.cargarSprites) await modulo.cargarSprites().catch((error) => console.error('No se pudieron cargar los sprites:', error));
+    return modulo;
+  });
   const inicio = performance.now();
   let aspecto = null;
-  let estaListo = false;
   let hayBucle = false;
 
   function pintar(modulo) {
@@ -81,11 +84,6 @@ export function crearVistaPrevia(canvas, { opciones, hexJugador, movimientoReduc
   async function dibujar(nuevo) {
     aspecto = nuevo;
     const modulo = await servicio;
-    if (!estaListo) {
-      estaListo = true;
-      // Con la API nueva hay que cargar la hoja de sprites antes de dibujar
-      if (modulo?.cargarSprites) await modulo.cargarSprites().catch((error) => console.error('No se pudieron cargar los sprites:', error));
-    }
     if (aspecto !== nuevo) return;
     pintar(modulo);
     if (!movimientoReducido && modulo && !hayBucle) {

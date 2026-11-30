@@ -49,42 +49,59 @@ function prepararFotograma(nombre, indice) {
   return preparados[indice];
 }
 
-// Prepara en segundo plano, uno a uno y cuando el navegador está libre, los fotogramas que aún faltan
+// Segundo plano: un fotograma por hueco libre del navegador, sin robar tiempo a la animación
+const SEGUNDO_PLANO = { tiempoMinimoMs: 8, esperaMaximaMs: 500, esperaSinIdleMs: 50 };
+let haySegundoPlano = false;
+const REINTENTOS_MAXIMOS = 3; // reintentos de carga si falla (p. ej. red)
+let reintentos = 0;
+
+// Prepara, cuando el navegador está libre, los fotogramas que aún faltan (solo donde se usan todas las animaciones)
 function prepararEnSegundoPlano() {
+  if (haySegundoPlano) return;
+  haySegundoPlano = true;
   const pendientes = Object.entries(sprites.hoja.rectangulos).flatMap(([nombre, lista]) => lista.map((_, indice) => [nombre, indice]));
-  const esperar = window.requestIdleCallback ?? ((funcion) => setTimeout(funcion, 0));
-  const siguiente = () => {
-    const tarea = pendientes.shift();
-    if (!tarea) return;
-    prepararFotograma(...tarea);
+  const esperar = window.requestIdleCallback
+    ? (funcion) => window.requestIdleCallback(funcion, { timeout: SEGUNDO_PLANO.esperaMaximaMs })
+    : (funcion) => setTimeout(funcion, SEGUNDO_PLANO.esperaSinIdleMs);
+  const siguiente = (plazo) => {
+    const hayTiempo = !plazo?.timeRemaining || plazo.didTimeout || plazo.timeRemaining() >= SEGUNDO_PLANO.tiempoMinimoMs;
+    if (hayTiempo) {
+      const tarea = pendientes.shift();
+      if (!tarea) return;
+      prepararFotograma(...tarea);
+    }
     esperar(siguiente);
   };
   esperar(siguiente);
 }
 
-// Carga la hoja una sola vez. Solo prepara al momento los fotogramas de «quieto» (lo primero que se ve);
-// el resto se prepara en segundo plano o cuando se pide
-export function cargarSprites() {
+// Prepara la hoja con los fotogramas de «quieto» (lo primero que se ve); `sprites` solo se asigna si todo salió bien
+function prepararHoja(hoja) {
+  const fotogramas = Object.fromEntries(Object.keys(hoja.rectangulos).map((nombre) => [nombre, []]));
+  // Rangos de respaldo (partes con pocos píxeles en un fotograma): se miden con los fotogramas de «quieto»
+  const quietos = hoja.rectangulos.quieto.map((rect) => {
+    const fotograma = recortarFotograma(hoja.imagen, rect, hoja.config);
+    return Object.assign(fotograma, clasificar(fotograma));
+  });
+  const rangosGlobales = medirRangos(quietos);
+  quietos.forEach((fotograma, indice) => {
+    fotograma.rangos = medirRangos([fotograma], rangosGlobales);
+    fotogramas.quieto[indice] = fotograma;
+  });
+  return { hoja, fotogramas, rangosGlobales, altoReferencia: quietos[0].alto };
+}
+
+// Carga la hoja una sola vez. El resto de fotogramas se prepara cuando se pide; con { enSegundoPlano: true }
+// (la sala del PC, que usa todas las animaciones) también se adelanta en los huecos libres
+export function cargarSprites({ enSegundoPlano = false } = {}) {
   promesaSprites ??= cargarHoja().then((hoja) => {
-    const fotogramas = Object.fromEntries(Object.keys(hoja.rectangulos).map((nombre) => [nombre, []]));
-    sprites = { hoja, fotogramas, rangosGlobales: null, altoReferencia: 0 };
-    // Rangos de respaldo (partes con pocos píxeles en un fotograma): se miden con los fotogramas de «quieto»
-    const quietos = hoja.rectangulos.quieto.map((rect) => {
-      const fotograma = recortarFotograma(hoja.imagen, rect, hoja.config);
-      return Object.assign(fotograma, clasificar(fotograma));
-    });
-    sprites.rangosGlobales = medirRangos(quietos);
-    quietos.forEach((fotograma, indice) => {
-      fotograma.rangos = medirRangos([fotograma], sprites.rangosGlobales);
-      fotogramas.quieto[indice] = fotograma;
-    });
-    sprites.altoReferencia = quietos[0].alto;
-    prepararEnSegundoPlano();
+    sprites = prepararHoja(hoja);
     return sprites;
   });
   promesaSprites.catch(() => {
     promesaSprites = null;
   });
+  if (enSegundoPlano) promesaSprites.then(prepararEnSegundoPlano).catch(() => {});
   return promesaSprites;
 }
 
@@ -147,7 +164,14 @@ export function dibujarPersonaje(ctx, {
   movimientoReducido = false,
   opacidad = 1,
 }) {
-  if (!sprites) return;
+  if (!sprites) {
+    // Si la carga falló, se reintenta (la siguiente llamada dibuja cuando termine)
+    if (!promesaSprites && reintentos < REINTENTOS_MAXIMOS) {
+      reintentos += 1;
+      cargarSprites().catch(() => {});
+    }
+    return;
+  }
   const { hoja, indice } = elegirFotograma(animacion, tiempo, movimientoReducido);
   const lienzo = obtenerFotograma(resolverPaleta(aspecto, opciones), hoja, indice);
   const fotograma = prepararFotograma(hoja, indice);

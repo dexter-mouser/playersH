@@ -26,7 +26,7 @@ Avisos del servidor (sin acuse), al canal de la sala:
 | `sala:cuenta-cancelada` | — | Alguien quita Listo, entra, sale o se desconecta durante la cuenta |
 | `sala:empieza` | — | Termina la cuenta: el anfitrión pasa a la sala isométrica |
 | `sala:cerrada` | — | Se desconecta el anfitrión |
-| `sala:expulsado` | — | Solo al celular expulsado: vuelve al formulario y su dispositivo (IP) no puede volver a esa sala |
+| `sala:expulsado` | — | Solo al celular expulsado: vuelve al formulario y su dispositivo (IP) no puede volver a esa sala. Si estaba desconectado, al reconectar recibe el error `expulsado` |
 
 Estados de la sala: `espera` → `cuenta` → `jugando`. En `jugando` ya no se usa Listo (`ya-empezo`) y quien entra aparece directo en el mundo.
 
@@ -67,7 +67,7 @@ Controles en la sala:
 |---|---|
 | Joystick | Andar; a fondo (`umbralCorrer`), correr más rápido (dirección en pantalla convertida a ejes isométricos) |
 | A | Saltar; sirve para subir la escalera de bloques |
-| B | Empujar al jugador que tengas delante: sale despedido y queda herido un momento (con espera entre empujes) |
+| B | Empujar al jugador que tengas delante: sale despedido y queda herido un momento, sin poder moverse (con espera entre empujes) |
 | Y | Antes de empezar: Listo. En la sala: bailar mientras se mantiene |
 | X | Mantener: rueda de mensajes sobre el muñeco; el joystick elige y al soltar sale la burbuja |
 
@@ -87,7 +87,7 @@ El servidor valida todo lo que recibe: el código (4 letras de `config/general.j
 | `sala:jugadores` | anfitrión | sala | `{ jugadores }` |
 | `sala:empezada` | anfitrión | sala | `{ codigo, qr, colores, baldosas, bloques, opcionesAspecto, jugadores }` |
 | `entrada:unido` | control | entrada | `{ codigo, jugador, color, estado }` |
-| `entrada:salido` | control | entrada | — (sala cerrada o sesión perdida: el mando deja de enviar) |
+| `entrada:salido` | control | entrada | — (sala cerrada, expulsión o sesión perdida: el mando deja de enviar) |
 | `entrada:reconectado` | control | entrada | `{ estado, jugador }` |
 
 ## Bus interno del servidor

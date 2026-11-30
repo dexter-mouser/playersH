@@ -66,7 +66,7 @@ export function reconectarJugador(socket, contexto, datos, ack) {
   const sala = buscarSala(datos, registro, config);
   const token = normalizarToken(datos?.token);
   const jugador = sala && token && registro.buscarPorToken(sala, token);
-  if (!jugador) return responder(ack, { ok: false, error: 'sesion-perdida' });
+  if (!jugador) return responder(ack, { ok: false, error: sala && token && sala.tokensExpulsados.has(token) ? 'expulsado' : 'sesion-perdida' });
 
   sustituirSocketAnterior(socket, sala, jugador, contexto);
   clearTimeout(jugador.temporizadorSalida);

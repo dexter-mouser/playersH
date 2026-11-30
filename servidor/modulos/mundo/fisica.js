@@ -15,6 +15,9 @@ export function pantallaAMundo(jx, jy) {
   return { x: (x / largo) * magnitud, y: (y / largo) * magnitud };
 }
 
+// Evita dividir entre cero cuando dos personajes coinciden exactamente
+const DISTANCIA_MINIMA = 0.0001;
+
 function limitar(valor, minimo, maximo) {
   return Math.max(minimo, Math.min(maximo, valor));
 }
@@ -33,7 +36,7 @@ function separar(jugadores, { radioPersonaje }) {
       const b = jugadores[j];
       const dx = b.x - a.x;
       const dy = b.y - a.y;
-      const distancia = Math.hypot(dx, dy) || 0.0001;
+      const distancia = Math.hypot(dx, dy) || DISTANCIA_MINIMA;
       if (distancia >= minimo) continue;
       const empuje = (minimo - distancia) / 2;
       a.x -= (dx / distancia) * empuje;

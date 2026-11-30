@@ -70,11 +70,12 @@ function crearModo({ botonY, estado }, textos, listoInicial, cuenta, alCambiarMo
 
 // Botón Y en modo Listo: marca o quita Listo en el servidor
 function enlazarBotonListo(botonY, modo, mostrarListo) {
+  // aria-disabled (no disabled) para no perder el foco mientras se espera la respuesta
   botonY.addEventListener('click', async () => {
-    if (modo.enJuego) return;
-    botonY.disabled = true;
+    if (modo.enJuego || botonY.getAttribute('aria-disabled') === 'true') return;
+    botonY.setAttribute('aria-disabled', 'true');
     const respuesta = await pedir('jugador:listo', { listo: !modo.listo });
-    botonY.disabled = false;
+    botonY.removeAttribute('aria-disabled');
     if (!respuesta.ok || modo.enJuego) return;
     modo.listo = respuesta.listo;
     mostrarListo();

@@ -48,9 +48,12 @@ export function crearNube(indice, clase) {
 }
 
 // Silueta plana de edificios lejanos
+// Lienzo SVG de la silueta (unidades del viewBox)
+const SILUETA = { ancho: 160, alto: 40 };
+
 export function crearEdificios(clase) {
-  const alto = 40;
-  const svg = crearSvg(160, alto, clase);
+  const { ancho: anchoSilueta, alto } = SILUETA;
+  const svg = crearSvg(anchoSilueta, alto, clase);
   svg.setAttribute('preserveAspectRatio', 'xMidYMax slice');
   EDIFICIOS.forEach(([x, ancho, altura]) => svg.append(crearRectangulo(x, alto - altura, ancho, altura, 'edificio')));
   ANTENAS.forEach(([x, altura]) => {

@@ -76,7 +76,7 @@ function escucharEstado(interpolador, datosJugadores, textos, anunciar) {
 // Carga la fuente de píxeles y los sprites antes del primer dibujo; si fallan se sigue con la fuente de reserva y sin personajes
 function esperarRecursos() {
   const fuente = document.fonts.load(`700 16px ${FUENTE_PIXEL}`).then(() => document.fonts.ready);
-  return Promise.all([fuente.catch(() => {}), cargarSprites().catch(() => {})]);
+  return Promise.all([fuente.catch(() => {}), cargarSprites({ enSegundoPlano: true }).catch(() => {})]);
 }
 
 function crearVista({ codigo, qr }, { textos, tamanoQr }) {
@@ -117,8 +117,10 @@ function anunciarCambios(anteriores, jugadores, anunciar) {
   });
 }
 
-// Anuncia el mensaje cuando una burbuja aparece
+// Anuncia el mensaje cuando una burbuja aparece; olvida a los jugadores que ya no están
 function anunciarMensajes(jugadores, burbujas, datosJugadores, textos, anunciar) {
+  const presentes = new Set(jugadores.map((jugador) => jugador.id));
+  [...burbujas.keys()].forEach((id) => presentes.has(id) || burbujas.delete(id));
   jugadores.forEach((jugador) => {
     const indice = jugador.burbuja ?? null;
     const nuevo = indice !== null && burbujas.get(jugador.id) !== indice;

@@ -15,6 +15,7 @@ export function expulsarJugador(socket, contexto, datos, ack) {
   clearTimeout(jugador.temporizadorSalida);
   registro.quitar(sala, jugador.id);
   if (jugador.ip) sala.bloqueadas.add(jugador.ip);
+  sala.tokensExpulsados.add(jugador.token); // Si estaba desconectado, al volver sabrá que lo expulsaron
   desvincularSocket(io.sockets.sockets.get(jugador.socketId), sala);
 
   eventos.emit('jugador:sale', { codigo: sala.codigo, id: jugador.id });

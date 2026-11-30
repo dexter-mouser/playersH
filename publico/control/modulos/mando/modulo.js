@@ -12,6 +12,7 @@ export default {
     eventos.escuchar('entrada:unido', ({ jugador, color, estado }) => {
       const vista = crearVista(configuracion.textos, jugador, color);
       raiz.replaceChildren(vista.elemento);
+      vista.titulo.focus();
       document.body.classList.add('modo-mando');
       const modo = { enJuego: false };
       const temporizador = iniciarEnvio(vista, configuracion.mando, modo);
@@ -69,6 +70,7 @@ function crearVista(textos, jugador, color) {
   elemento.style.setProperty('--color-jugador', color?.hex);
 
   const titulo = crearElemento('h1', 'solo-lectores', textos.mando);
+  titulo.tabIndex = -1; // Recibe el foco al aparecer el mando
   const aviso = crearElemento('div', 'mando__girar panel');
   aviso.setAttribute('role', 'status');
   aviso.append(crearIconoGiro(), crearElemento('p', 'mando__girar-texto', textos.girar));
@@ -83,5 +85,5 @@ function crearVista(textos, jugador, color) {
   const { region, anunciar } = crearAnunciador(textos.anuncios);
 
   elemento.append(titulo, aviso, cabecera, estado, region, joystick, contenedor);
-  return { elemento, joystick, perilla, botonA, botonB, botonX, botonY, estado, anunciar };
+  return { elemento, titulo, joystick, perilla, botonA, botonB, botonX, botonY, estado, anunciar };
 }
