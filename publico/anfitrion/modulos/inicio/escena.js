@@ -30,14 +30,12 @@ const PERSONAJES = [
 const MARGEN_PIES_SALUDO = 6;
 const RADIO_SOMBRA = { x: 0.3, y: 0.14 };
 
-// Anima un lienzo: ajusta su tamaño real, pinta mientras esté en pantalla y se detiene al salir del documento
-function animarLienzo(lienzo, pintar) {
+// Pinta un lienzo con una escena fija (sin animación): se repinta solo al cambiar de tamaño y al cargar los sprites
+function pintarLienzo(lienzo, pintar) {
   const ctx = lienzo.getContext('2d');
-  const movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
   let ancho = 0;
   let alto = 0;
   let densidad = 1;
-  let idCuadro = 0;
 
   function ajustar() {
     ancho = lienzo.clientWidth;
@@ -47,43 +45,26 @@ function animarLienzo(lienzo, pintar) {
     lienzo.height = Math.max(1, Math.round(alto * densidad));
   }
 
-  function dibujar(milisegundos) {
+  // Fotograma fijo: los personajes de la portada no se mueven en el sitio
+  function dibujar() {
     ctx.setTransform(densidad, 0, 0, densidad, 0, 0);
     ctx.clearRect(0, 0, ancho, alto);
     ctx.imageSmoothingEnabled = false;
-    pintar(ctx, { ancho, alto, tiempo: milisegundos / 1000, movimientoReducido: movimientoReducido.matches });
+    pintar(ctx, { ancho, alto, tiempo: 0, movimientoReducido: true });
   }
 
-  function detener() {
-    cancelAnimationFrame(idCuadro);
-    idCuadro = 0;
-  }
-
-  function bucle(milisegundos) {
+  const observador = new ResizeObserver(() => {
     if (!lienzo.isConnected) {
       observador.disconnect();
       return;
     }
-    dibujar(milisegundos);
-    idCuadro = movimientoReducido.matches ? 0 : requestAnimationFrame(bucle);
-  }
-
-  function arrancar() {
-    detener();
-    idCuadro = requestAnimationFrame(bucle);
-  }
-
-  const observador = new ResizeObserver(() => {
-    if (!lienzo.isConnected) return;
     ajustar();
-    dibujar(performance.now());
+    dibujar();
   });
   observador.observe(lienzo);
-  movimientoReducido.addEventListener('change', arrancar);
   ajustar();
-  arrancar();
-  // Con los sprites listos se repinta (necesario con movimiento reducido, donde no hay bucle)
-  cargarSprites().then(() => lienzo.isConnected && dibujar(performance.now())).catch(() => {});
+  dibujar();
+  cargarSprites().then(() => lienzo.isConnected && dibujar()).catch(() => {});
 }
 
 // Proyección isométrica 2:1 propia: (i, j) de la rejilla y z en unidades de altura
@@ -202,9 +183,9 @@ function pintarSaludo(ctx, { ancho, alto, tiempo, movimientoReducido }) {
 }
 
 export function iniciarEscena(lienzo) {
-  animarLienzo(lienzo, pintarEscena);
+  pintarLienzo(lienzo, pintarEscena);
 }
 
 export function iniciarSaludo(lienzo) {
-  animarLienzo(lienzo, pintarSaludo);
+  pintarLienzo(lienzo, pintarSaludo);
 }
