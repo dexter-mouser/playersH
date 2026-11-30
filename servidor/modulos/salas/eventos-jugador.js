@@ -1,19 +1,21 @@
 import { datosPublicos } from './salas.js';
-import { normalizarNombre, normalizarToken, esColorValido } from './validacion.js';
+import { normalizarNombre, normalizarToken, esColorValido, normalizarAspecto } from './validacion.js';
 import { revisarCuenta } from './cuenta.js';
-import { responder, buscarSala, vincularJugador, respuestaJugador, notificarCambios } from './comunes.js';
+import { responder, buscarSala, vincularJugador, respuestaJugador, notificarCambios, estaBloqueado } from './comunes.js';
 
 // Control: consultar si una sala existe y qué colores quedan
 export function consultarSala(socket, contexto, datos, ack) {
   const { registro, config } = contexto;
   const sala = buscarSala(datos, registro, config);
   if (!sala) return responder(ack, { ok: false, error: 'no-existe' });
+  if (estaBloqueado(sala, socket)) return responder(ack, { ok: false, error: 'expulsado' });
   if (registro.estaLlena(sala)) return responder(ack, { ok: false, error: 'llena' });
   responder(ack, {
     ok: true,
     codigo: sala.codigo,
     colores: config.colores,
     coloresLibres: registro.coloresLibres(sala),
+    aspecto: config.aspecto,
   });
 }
 
@@ -25,12 +27,14 @@ export function unirseSala(socket, contexto, datos, ack) {
 
   const sala = buscarSala(datos, registro, config);
   if (!sala) return responder(ack, { ok: false, error: 'no-existe' });
+  if (estaBloqueado(sala, socket)) return responder(ack, { ok: false, error: 'expulsado' });
 
   const nombre = normalizarNombre(datos?.nombre, config);
   if (!nombre) return responder(ack, { ok: false, error: 'nombre-invalido' });
   if (!esColorValido(datos?.color, config)) return responder(ack, { ok: false, error: 'color-invalido' });
 
-  const resultado = registro.unir(sala, { nombre, color: datos.color });
+  const aspecto = normalizarAspecto(datos?.aspecto, config);
+  const resultado = registro.unir(sala, { nombre, color: datos.color, aspecto });
   if (resultado.error) {
     return responder(ack, { ok: false, error: resultado.error, coloresLibres: registro.coloresLibres(sala) });
   }
@@ -62,7 +66,7 @@ export function reconectarJugador(socket, contexto, datos, ack) {
   const sala = buscarSala(datos, registro, config);
   const token = normalizarToken(datos?.token);
   const jugador = sala && token && registro.buscarPorToken(sala, token);
-  if (!jugador) return responder(ack, { ok: false, error: 'sesion-perdida' });
+  if (!jugador) return responder(ack, { ok: false, error: sala && token && sala.tokensExpulsados.has(token) ? 'expulsado' : 'sesion-perdida' });
 
   sustituirSocketAnterior(socket, sala, jugador, contexto);
   clearTimeout(jugador.temporizadorSalida);

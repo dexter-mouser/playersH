@@ -26,6 +26,7 @@ export async function crearSala(socket, contexto, ack) {
       colores: config.colores,
       baldosas: config.mundo.baldosas,
       bloques: config.mundo.bloques,
+      aspecto: config.aspecto,
     });
   } catch (error) {
     console.error('No se pudo generar el QR:', error);

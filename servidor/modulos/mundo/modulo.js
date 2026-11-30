@@ -65,12 +65,13 @@ const redondear = (valor) => Math.round(valor * 1000) / 1000;
 function enviarEstado(io, codigo, jugadores) {
   io.to(canalAnfitrion(codigo)).volatile.emit('mundo:estado', {
     t: Date.now(),
-    jugadores: jugadores.map(({ id, x, y, z, accion, rueda, burbuja }) => ({
+    jugadores: jugadores.map(({ id, x, y, z, accion, corriendo, rueda, burbuja }) => ({
       id,
       x: redondear(x),
       y: redondear(y),
       z: redondear(z),
       accion,
+      corriendo,
       rueda,
       burbuja,
     })),

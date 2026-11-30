@@ -1,6 +1,7 @@
 import { socket } from '/nucleo/servicios/conexion.js';
-import { crearPantallaDentro } from '/control/modulos/entrada/vista.js';
+import { crearPantallaDentro, crearPantallaReconectando } from '/control/modulos/entrada/vista.js';
 import { mostrarFormulario, limpiarCodigo } from '/control/modulos/entrada/formulario.js';
+import { mostrarPersonaje } from '/control/modulos/entrada/personaje.js';
 import { leerSesion, guardarSesion, borrarSesion } from '/control/modulos/entrada/sesion.js';
 import {
   reconectarConReintentos,
@@ -9,7 +10,7 @@ import {
   errorDePuestoPerdido,
 } from '/control/modulos/entrada/reconexion.js';
 
-// Entrada a la sala desde el celular: código, nombre y color
+// Entrada a la sala desde el celular: código, nombre, color y aspecto del personaje
 export default {
   nombre: 'entrada',
 
@@ -17,42 +18,58 @@ export default {
     const estado = { estaDentro: false };
     const acciones = crearAcciones(contexto, estado);
 
-    await arrancar(contexto, acciones);
-
+    // Los listeners van antes de arrancar para no perder eventos mientras se recupera el puesto
     escucharReconexion(contexto, {
       estaDentro: () => estado.estaDentro,
       alPerder: (error) => acciones.volverAlFormulario('', error),
     });
     socket.on('sala:cerrada', () => acciones.volverAlFormulario('', 'sala-cerrada'));
+    socket.on('sala:expulsado', () => acciones.volverAlFormulario('', 'expulsado'));
+
+    await arrancar(contexto, acciones);
   },
 };
 
+// Entra en la sala: primero se muestra la pantalla y solo después se guarda la sesión
+function entrarEnSala(contexto, estado, respuesta) {
+  const { longitudCodigo } = contexto.configuracion;
+  mostrarDentro(contexto, respuesta);
+  guardarSesion({ codigo: respuesta.codigo, token: respuesta.token }, longitudCodigo);
+  estado.estaDentro = true;
+}
+
+// Se pierde el puesto: se borra la sesión
+function salirDeSala(contexto, estado, acciones, codigo, error) {
+  if (estado.estaDentro) contexto.eventos.emitir('entrada:salido');
+  estado.estaDentro = false;
+  borrarSesion();
+  acciones.mostrarFormularioConAviso(codigo, error);
+}
+
 // Acciones de entrar a la sala y volver al formulario
 function crearAcciones(contexto, estado) {
-  const { eventos, configuracion } = contexto;
-  const { longitudCodigo } = configuracion;
+  const acciones = {
+    entrar: (respuesta) => entrarEnSala(contexto, estado, respuesta),
+    volverAlFormulario: (codigo, error) => salirDeSala(contexto, estado, acciones, codigo, error),
 
-  function entrar(respuesta) {
-    guardarSesion({ codigo: respuesta.codigo, token: respuesta.token }, longitudCodigo);
-    estado.estaDentro = true;
-    mostrarDentro(contexto, respuesta);
+    // Formulario con un aviso opcional; no toca la sesión guardada
+    mostrarFormularioConAviso(codigo, error, valores) {
+      document.body.classList.remove('modo-mando');
+      mostrarFormulario(contexto, codigo, continuar, error, valores);
+    },
+  };
+
+  // Nombre y color válidos: se pasa a elegir el personaje; «entrar» une a la sala
+  function continuar(datos) {
+    const valores = { nombre: datos.nombre, color: datos.color };
+    mostrarPersonaje(contexto, datos, {
+      alVolver: () => acciones.mostrarFormularioConAviso(datos.codigo, null, valores),
+      alFallar: (error) => acciones.mostrarFormularioConAviso(datos.codigo, error, valores),
+      alEntrar: acciones.entrar,
+    });
   }
 
-  // Formulario con un aviso opcional; no toca la sesión guardada
-  function mostrarFormularioConAviso(codigo, error) {
-    document.body.classList.remove('modo-mando');
-    mostrarFormulario(contexto, codigo, entrar, error);
-  }
-
-  // Se pierde el puesto: se borra la sesión
-  function volverAlFormulario(codigo, error) {
-    if (estado.estaDentro) eventos.emitir('entrada:salido');
-    estado.estaDentro = false;
-    borrarSesion();
-    mostrarFormularioConAviso(codigo, error);
-  }
-
-  return { entrar, mostrarFormularioConAviso, volverAlFormulario };
+  return acciones;
 }
 
 // Arranque: si hay sesión guardada de esta sala, se recupera el puesto sin pasar por el formulario
@@ -65,6 +82,7 @@ async function arrancar(contexto, acciones) {
     return;
   }
 
+  contexto.raiz.replaceChildren(crearPantallaReconectando(contexto.configuracion));
   const respuesta = await reconectarConReintentos(sesion, reconexion);
   if (respuesta.ok) {
     acciones.entrar(respuesta);
@@ -82,7 +100,7 @@ function leerCodigoDeUrl(longitud) {
 }
 
 function mostrarDentro({ raiz, eventos, configuracion }, { codigo, jugador, colores, estado }) {
-  const color = colores.find((opcion) => opcion.id === jugador.color);
+  const color = (colores ?? []).find((opcion) => opcion.id === jugador.color);
   const { seccion, titulo } = crearPantallaDentro(configuracion, jugador, color?.hex);
   raiz.replaceChildren(seccion);
   titulo.focus();

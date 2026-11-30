@@ -1,6 +1,8 @@
 // Rueda de mensajes y burbuja de mensaje sobre la cabeza del personaje
+import { alturaPersonaje } from '/nucleo/servicios/personaje.js';
 import { proyectar } from '/anfitrion/modulos/mundo/dibujo.js';
-import { GLOBOS } from '/anfitrion/modulos/mundo/medidas.js';
+import { GLOBOS, alturaNombre } from '/anfitrion/modulos/mundo/medidas.js';
+import { COLORES, FUENTE_PIXEL } from '/anfitrion/modulos/mundo/paleta.js';
 
 // Desplazamiento de cada etiqueta de la rueda: arriba, derecha, abajo, izquierda
 const DIRECCIONES = [
@@ -10,9 +12,16 @@ const DIRECCIONES = [
   { x: -1, y: 0 },
 ];
 
-function rectanguloRedondeado(ctx, x, y, ancho, alto, radio) {
+// Rectángulo de esquinas de píxel con contorno oscuro
+function rectanguloRedondeado(ctx, x, y, ancho, alto) {
   ctx.beginPath();
-  ctx.roundRect(x, y, ancho, alto, radio);
+  ctx.roundRect(x, y, ancho, alto, GLOBOS.radioEsquina);
+}
+
+function contornear(ctx) {
+  ctx.lineWidth = GLOBOS.grosorContorno;
+  ctx.strokeStyle = COLORES.globoContorno;
+  ctx.stroke();
 }
 
 function tamanoFuente(medidas) {
@@ -20,32 +29,33 @@ function tamanoFuente(medidas) {
 }
 
 // Etiqueta centrada en (x, y) sobre fondo oscuro; resaltada con el color del jugador si está elegida
-function dibujarEtiqueta(ctx, texto, x, y, fuente, resaltada, color) {
-  ctx.font = `600 ${fuente}px system-ui, sans-serif`;
+function dibujarEtiqueta(ctx, texto, { x, y }, fuente, resaltada, color) {
+  ctx.font = `600 ${fuente}px ${FUENTE_PIXEL}`;
   const ancho = ctx.measureText(texto).width + fuente;
-  const alto = fuente * 1.6;
-  rectanguloRedondeado(ctx, x - ancho / 2, y - alto / 2, ancho, alto, alto / 2);
-  ctx.fillStyle = resaltada ? color : 'rgba(0, 0, 0, 0.7)';
+  const alto = fuente * GLOBOS.altoEtiqueta;
+  rectanguloRedondeado(ctx, x - ancho / 2, y - alto / 2, ancho, alto);
+  ctx.fillStyle = resaltada ? color : COLORES.etiquetaFondo;
   ctx.fill();
+  contornear(ctx);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = resaltada ? '#111' : '#fff';
-  ctx.fillText(texto, x, y + fuente * 0.05);
-  return ancho;
+  ctx.fillStyle = resaltada ? COLORES.etiquetaElegidaTexto : COLORES.etiquetaTexto;
+  ctx.fillText(texto, x, y + fuente * GLOBOS.correccionVertical);
 }
 
-// rueda: -1 ninguna elegida, 0..3 elegida
+// rueda: -1 ninguna elegida, 0..3 elegida; centrada a una fracción de la altura del personaje
 export function dibujarRueda(ctx, personaje, medidas, mensajes) {
-  const centro = proyectar(personaje.x, personaje.y, medidas, personaje.z + GLOBOS.alturaCabeza * GLOBOS.alturaRueda);
+  const { anchoBaldosa } = medidas;
+  const pies = proyectar(personaje.x, personaje.y, medidas, personaje.z);
+  const centro = { x: pies.x, y: pies.y - alturaPersonaje(anchoBaldosa) * GLOBOS.fraccionAlturaRueda };
   const fuente = tamanoFuente(medidas);
-  const radio = medidas.anchoBaldosa * GLOBOS.radioRueda;
+  const radio = anchoBaldosa * GLOBOS.radioRueda;
   DIRECCIONES.forEach((direccion, indice) => {
     const texto = mensajes[indice];
     if (texto === undefined) return;
     // En horizontal se separa más para que no se pisen las etiquetas anchas
-    const x = centro.x + direccion.x * radio * GLOBOS.separacionHorizontal;
-    const y = centro.y + direccion.y * radio;
-    dibujarEtiqueta(ctx, texto, x, y, fuente, personaje.rueda === indice, personaje.color);
+    const posicion = { x: centro.x + direccion.x * radio * GLOBOS.separacionHorizontal, y: centro.y + direccion.y * radio };
+    dibujarEtiqueta(ctx, texto, posicion, fuente, personaje.rueda === indice, personaje.color);
   });
 }
 
@@ -53,28 +63,29 @@ export function dibujarRueda(ctx, personaje, medidas, mensajes) {
 export function dibujarBurbuja(ctx, personaje, medidas, mensajes) {
   const texto = mensajes[personaje.burbuja];
   if (texto === undefined) return;
-  const nombre = proyectar(personaje.x, personaje.y, medidas, personaje.z + GLOBOS.alturaNombre);
+  const pies = proyectar(personaje.x, personaje.y, medidas, personaje.z);
+  const nombreY = pies.y - alturaNombre(medidas.anchoBaldosa);
   const fuente = tamanoFuente(medidas);
-  const pico = fuente * 0.6;
-  const alto = fuente * 1.8;
+  const pico = fuente * GLOBOS.picoRelativo;
+  const alto = fuente * GLOBOS.altoBurbuja;
 
-  ctx.font = `600 ${fuente}px system-ui, sans-serif`;
-  const ancho = ctx.measureText(texto).width + fuente * 1.4;
-  const base = nombre.y - fuente * 1.4 - pico;
-  const izquierda = nombre.x - ancho / 2;
+  ctx.font = `600 ${fuente}px ${FUENTE_PIXEL}`;
+  const ancho = ctx.measureText(texto).width + fuente * GLOBOS.margenBurbuja;
+  const base = nombreY - fuente * GLOBOS.margenSobreNombre - pico;
 
-  rectanguloRedondeado(ctx, izquierda, base - alto, ancho, alto, fuente * 0.7);
-  ctx.moveTo(nombre.x - pico * 0.7, base);
-  ctx.lineTo(nombre.x + pico * 0.7, base);
-  ctx.lineTo(nombre.x, base + pico);
+  rectanguloRedondeado(ctx, pies.x - ancho / 2, base - alto, ancho, alto);
+  ctx.moveTo(pies.x - pico * GLOBOS.mitadBasePico, base);
+  ctx.lineTo(pies.x + pico * GLOBOS.mitadBasePico, base);
+  ctx.lineTo(pies.x, base + pico);
   ctx.closePath();
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = COLORES.globoFondo;
   ctx.fill();
+  contornear(ctx);
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#1a1a1a';
-  ctx.fillText(texto, nombre.x, base - alto / 2 + fuente * 0.05);
+  ctx.fillStyle = COLORES.globoTexto;
+  ctx.fillText(texto, pies.x, base - alto / 2 + fuente * GLOBOS.correccionVertical);
 }
 
 export function dibujarGlobos(ctx, personaje, medidas, mensajes) {

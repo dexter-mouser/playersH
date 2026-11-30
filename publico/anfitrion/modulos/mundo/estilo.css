@@ -2,6 +2,7 @@
 .mundo {
   position: fixed;
   inset: 0;
+  background: var(--color-fondo);
 }
 
 .mundo__lienzo {
@@ -10,25 +11,23 @@
   height: 100%;
 }
 
-/* Esquina con código y QR para entrar tarde */
+/* Esquina con código y QR para entrar tarde (usa .panel) */
 .mundo__esquina {
   position: absolute;
   top: clamp(12px, 2vw, 24px);
   right: clamp(12px, 2vw, 24px);
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  background: rgba(0, 0, 0, 0.7);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
+  gap: var(--espacio-3);
+  padding: var(--espacio-3) var(--espacio-4);
 }
 
 .mundo__qr {
   width: clamp(64px, 7vw, 96px);
   height: auto;
-  background: #fff;
-  border-radius: 4px;
+  background: var(--color-qr);
+  border: var(--grosor-contorno) solid var(--color-contorno);
+  border-radius: var(--radio);
 }
 
 .mundo__esquina p {
@@ -36,12 +35,14 @@
 }
 
 .mundo__etiqueta {
-  color: var(--texto-suave);
-  font-size: 0.9rem;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-sm);
 }
 
 .mundo__codigo {
+  font-family: var(--fuente-pixel);
   font-size: clamp(1.5rem, 3vw, 2.25rem);
   font-weight: 700;
   letter-spacing: 0.15em;
+  color: var(--color-texto);
 }
