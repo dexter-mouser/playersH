@@ -44,9 +44,8 @@ function dibujarFigura(ctx, servicio, { aspecto, opciones, tiempo, movimientoRed
   });
 }
 
-// medidas: configuración `previa` del control.
-// Anima el ciclo «quieto» mientras el canvas siga en la página (salvo con movimiento reducido)
-export function crearVistaPrevia(canvas, { opciones, hexJugador, movimientoReducido, medidas }) {
+// medidas: configuración `previa` del control. «Quieto» es un fotograma fijo: se repinta solo al cambiar el aspecto
+export function crearVistaPrevia(canvas, { opciones, hexJugador, medidas }) {
   const dpr = Math.min(window.devicePixelRatio || 1, medidas.dprMaximo);
   canvas.width = medidas.ancho * dpr;
   canvas.height = medidas.alto * dpr;
@@ -57,39 +56,18 @@ export function crearVistaPrevia(canvas, { opciones, hexJugador, movimientoReduc
     if (modulo?.cargarSprites) await modulo.cargarSprites().catch((error) => console.error('No se pudieron cargar los sprites:', error));
     return modulo;
   });
-  const inicio = performance.now();
   let aspecto = null;
-  let hayBucle = false;
-
-  function pintar(modulo) {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, medidas.ancho, medidas.alto);
-    dibujarAro(ctx, hexJugador, medidas);
-    if (!modulo) return;
-    const tiempo = movimientoReducido ? 0 : (performance.now() - inicio) / 1000;
-    dibujarFigura(ctx, modulo, { aspecto, opciones, tiempo, movimientoReducido, medidas });
-    ctx.imageSmoothingEnabled = false;
-  }
-
-  // Bucle de animación: se detiene solo cuando el paso sale de la página
-  function fotograma(modulo) {
-    if (!canvas.isConnected) {
-      hayBucle = false;
-      return;
-    }
-    pintar(modulo);
-    requestAnimationFrame(() => fotograma(modulo));
-  }
 
   async function dibujar(nuevo) {
     aspecto = nuevo;
     const modulo = await servicio;
     if (aspecto !== nuevo) return;
-    pintar(modulo);
-    if (!movimientoReducido && modulo && !hayBucle) {
-      hayBucle = true;
-      requestAnimationFrame(() => fotograma(modulo));
-    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, medidas.ancho, medidas.alto);
+    dibujarAro(ctx, hexJugador, medidas);
+    if (!modulo) return;
+    dibujarFigura(ctx, modulo, { aspecto, opciones, tiempo: 0, movimientoReducido: true, medidas });
+    ctx.imageSmoothingEnabled = false;
   }
 
   return { dibujar };

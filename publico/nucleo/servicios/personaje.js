@@ -8,9 +8,10 @@ export { sombrear } from '/nucleo/servicios/personaje/colores.js';
 export const ALTURA_RELATIVA = 1.5;
 const MAXIMO_FOTOGRAMAS_EN_CACHE = 900;
 
-// Fotogramas por segundo de cada animación; las que no se repiten se quedan en el último fotograma
-const FPS = { quieto: 5, andar: 12, correr: 14, empujar: 12, saltar: 10, herido: 8, bailar: 5 };
-const SE_REPITE = { quieto: true, andar: true, correr: true, bailar: true };
+// Fotogramas por segundo de cada animación; las que no se repiten se quedan en el último fotograma.
+// Quieto va a 0: siempre el primer fotograma, porque los de la hoja no coinciden entre sí y el personaje se deformaba
+const FPS = { quieto: 0, andar: 12, correr: 14, empujar: 12, saltar: 10, herido: 8, bailar: 5 };
+const SE_REPITE = { andar: true, correr: true, bailar: true };
 const ANIMACION_POR_DEFECTO = 'quieto';
 
 // Bailar alterna dos fotogramas de saltar (brazos arriba)
