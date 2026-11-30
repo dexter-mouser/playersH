@@ -67,7 +67,7 @@ const PIXEL_LOGICO_POR_DEFECTO = 3; // píxeles de la hoja por píxel real del d
 // Recorta un rectángulo de la hoja, quita el fondo y lo reduce a su rejilla de píxel real.
 // anclaY: fila de los pies (el píxel más bajo), así todos los fotogramas apoyan en la misma línea;
 // anclaX: centro estable del torso, para que no tiemble al animar
-function recortarFotograma(hoja, [x, y, ancho, alto], configuracion) {
+export function recortarFotograma(hoja, [x, y, ancho, alto], configuracion) {
   const lienzo = new OffscreenCanvas(ancho, alto);
   const ctx = lienzo.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(hoja, x, y, ancho, alto, 0, 0, ancho, alto);
@@ -78,17 +78,15 @@ function recortarFotograma(hoja, [x, y, ancho, alto], configuracion) {
   return { ...reducido, anclaX: centroDelTorso(reducido), anclaY: filaDeLosPies(reducido) };
 }
 
-// Devuelve { animaciones: { nombre: { fotogramas: [{ ancho, alto, anclaX, anclaY, datos }] } } }
+// Devuelve { imagen, config, rectangulos: { nombre: [[x, y, ancho, alto], …] } } sin procesar ningún fotograma:
+// el recorte se hace después, fotograma a fotograma, con recortarFotograma
 export function cargarHoja() {
   promesaHoja ??= fetch(RUTA_JSON)
     .then((respuesta) => respuesta.json())
     .then(async (config) => {
-      const hoja = await cargarImagen(config.imagen);
-      const animaciones = {};
-      Object.entries(config.animaciones).forEach(([nombre, { fotogramas }]) => {
-        animaciones[nombre] = { fotogramas: fotogramas.map((rect) => recortarFotograma(hoja, rect, config)) };
-      });
-      return { animaciones };
+      const imagen = await cargarImagen(config.imagen);
+      const rectangulos = Object.fromEntries(Object.entries(config.animaciones).map(([nombre, { fotogramas }]) => [nombre, fotogramas]));
+      return { imagen, config, rectangulos };
     });
   // Si falla, se permite reintentar en la siguiente llamada
   promesaHoja.catch(() => {

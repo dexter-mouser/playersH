@@ -1,5 +1,5 @@
 // Personajes con la hoja de sprites: se recortan los fotogramas, se recolorean según el aspecto y se dibujan nítidos
-import { cargarHoja } from '/nucleo/servicios/personaje/sprites.js';
+import { cargarHoja, recortarFotograma } from '/nucleo/servicios/personaje/sprites.js';
 import { clasificar, medirRangos, recolorear } from '/nucleo/servicios/personaje/recoloreo.js';
 
 export { sombrear } from '/nucleo/servicios/personaje/colores.js';
@@ -31,19 +31,55 @@ const PARTES = [
   ['zapatos', 'coloresZapatos', 'colorZapatos'],
 ];
 
+// sprites: { hoja, fotogramas: { nombre: [fotograma preparado | undefined] }, rangosGlobales, altoReferencia }
 let sprites = null;
 let promesaSprites = null;
 const cacheFotogramas = new Map();
 
-// Carga la hoja una sola vez y deja listos los fotogramas clasificados
+// Recorta, limpia y clasifica un fotograma la primera vez que hace falta (es lo costoso de la carga)
+function prepararFotograma(nombre, indice) {
+  const preparados = sprites.fotogramas[nombre];
+  if (!preparados[indice]) {
+    const fotograma = recortarFotograma(sprites.hoja.imagen, sprites.hoja.rectangulos[nombre][indice], sprites.hoja.config);
+    Object.assign(fotograma, clasificar(fotograma));
+    // Cada fotograma se normaliza con su propia luminancia: la hoja no tiene el mismo brillo en todos
+    fotograma.rangos = medirRangos([fotograma], sprites.rangosGlobales);
+    preparados[indice] = fotograma;
+  }
+  return preparados[indice];
+}
+
+// Prepara en segundo plano, uno a uno y cuando el navegador está libre, los fotogramas que aún faltan
+function prepararEnSegundoPlano() {
+  const pendientes = Object.entries(sprites.hoja.rectangulos).flatMap(([nombre, lista]) => lista.map((_, indice) => [nombre, indice]));
+  const esperar = window.requestIdleCallback ?? ((funcion) => setTimeout(funcion, 0));
+  const siguiente = () => {
+    const tarea = pendientes.shift();
+    if (!tarea) return;
+    prepararFotograma(...tarea);
+    esperar(siguiente);
+  };
+  esperar(siguiente);
+}
+
+// Carga la hoja una sola vez. Solo prepara al momento los fotogramas de «quieto» (lo primero que se ve);
+// el resto se prepara en segundo plano o cuando se pide
 export function cargarSprites() {
   promesaSprites ??= cargarHoja().then((hoja) => {
-    const fotogramas = Object.values(hoja.animaciones).flatMap((animacion) => animacion.fotogramas);
-    fotogramas.forEach((fotograma) => Object.assign(fotograma, clasificar(fotograma)));
-    // Cada fotograma se normaliza con su propia luminancia: la hoja no tiene el mismo brillo en todos
-    const globales = medirRangos(fotogramas);
-    fotogramas.forEach((fotograma) => (fotograma.rangos = medirRangos([fotograma], globales)));
-    sprites = { animaciones: hoja.animaciones, altoReferencia: hoja.animaciones.quieto.fotogramas[0].alto };
+    const fotogramas = Object.fromEntries(Object.keys(hoja.rectangulos).map((nombre) => [nombre, []]));
+    sprites = { hoja, fotogramas, rangosGlobales: null, altoReferencia: 0 };
+    // Rangos de respaldo (partes con pocos píxeles en un fotograma): se miden con los fotogramas de «quieto»
+    const quietos = hoja.rectangulos.quieto.map((rect) => {
+      const fotograma = recortarFotograma(hoja.imagen, rect, hoja.config);
+      return Object.assign(fotograma, clasificar(fotograma));
+    });
+    sprites.rangosGlobales = medirRangos(quietos);
+    quietos.forEach((fotograma, indice) => {
+      fotograma.rangos = medirRangos([fotograma], sprites.rangosGlobales);
+      fotogramas.quieto[indice] = fotograma;
+    });
+    sprites.altoReferencia = quietos[0].alto;
+    prepararEnSegundoPlano();
     return sprites;
   });
   promesaSprites.catch(() => {
@@ -77,7 +113,7 @@ function obtenerFotograma(paleta, animacion, indice) {
   const clave = `${Object.values(paleta).join('')}|${animacion}|${indice}`;
   let lienzo = cacheFotogramas.get(clave);
   if (!lienzo) {
-    const fotograma = sprites.animaciones[animacion].fotogramas[indice];
+    const fotograma = prepararFotograma(animacion, indice);
     lienzo = new OffscreenCanvas(fotograma.ancho, fotograma.alto);
     lienzo.getContext('2d').putImageData(recolorear(fotograma, paleta), 0, 0);
     if (cacheFotogramas.size >= MAXIMO_FOTOGRAMAS_EN_CACHE) cacheFotogramas.delete(cacheFotogramas.keys().next().value);
@@ -90,7 +126,7 @@ function obtenerFotograma(paleta, animacion, indice) {
 function elegirFotograma(animacion, tiempo, movimientoReducido) {
   const nombre = animacion in FPS ? animacion : ANIMACION_POR_DEFECTO;
   const hoja = nombre === 'bailar' ? BAILAR.animacion : nombre;
-  const total = nombre === 'bailar' ? BAILAR.fotogramas.length : sprites.animaciones[hoja].fotogramas.length;
+  const total = nombre === 'bailar' ? BAILAR.fotogramas.length : sprites.hoja.rectangulos[hoja].length;
   const paso = Math.max(0, Math.floor(tiempo * FPS[nombre]));
   let indice = SE_REPITE[nombre] ? paso % total : Math.min(paso, total - 1);
   if (movimientoReducido) indice = nombre === 'quieto' || nombre === 'bailar' ? 0 : Math.min(FOTOGRAMA_FIJO[nombre], total - 1);
@@ -114,7 +150,7 @@ export function dibujarPersonaje(ctx, {
   if (!sprites) return;
   const { hoja, indice } = elegirFotograma(animacion, tiempo, movimientoReducido);
   const lienzo = obtenerFotograma(resolverPaleta(aspecto, opciones), hoja, indice);
-  const fotograma = sprites.animaciones[hoja].fotogramas[indice];
+  const fotograma = prepararFotograma(hoja, indice);
 
   // Escalado entero: cada píxel real del dibujo ocupa un número entero de píxeles del dispositivo, así queda nítido
   const transformacion = ctx.getTransform();
