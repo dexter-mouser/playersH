@@ -1,77 +1,113 @@
-/* Sala del anfitrión */
+/* Sala del anfitrión: una columna en pantallas pequeñas y dos desde 1024 px */
 .sala {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(20px, 4vh, 40px);
-  text-align: center;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--espacio-5);
+  align-items: start;
 }
 
-.sala__titulo {
-  margin: 0;
-  font-size: clamp(2rem, 5vw, 3.5rem);
+@media (min-width: 1024px) {
+  .sala {
+    grid-template-columns: minmax(340px, 5fr) 6fr;
+  }
+
+  .sala__panel-aviso {
+    grid-column: 1 / -1;
+  }
 }
 
 .sala__titulo:focus {
   outline: none;
 }
 
-/* QR y código */
+/* Panel Únete: QR, código y dirección */
 .sala__union {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
   align-items: center;
-  gap: clamp(20px, 4vw, 48px);
+  text-align: center;
+  gap: var(--espacio-2);
 }
 
-.sala__qr {
-  width: clamp(160px, 22vw, 240px);
-  height: auto;
-  border-radius: var(--radio);
-  background: #fff;
-}
-
-.sala__datos {
-  max-width: 420px;
+.sala__union .panel__titulo {
+  font-size: var(--texto-2xl);
+  align-self: stretch;
   text-align: left;
 }
 
-.sala__datos p {
-  margin: 0 0 8px;
+.sala__marco-qr {
+  padding: var(--espacio-3);
+  background: var(--color-qr);
+  border: var(--grosor-contorno) solid var(--color-contorno);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-dura);
+  margin-bottom: var(--espacio-3);
+}
+
+.sala__qr {
+  display: block;
+  width: clamp(160px, 20vw, 240px);
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.sala__union p {
+  margin: 0;
 }
 
 .sala__etiqueta {
-  color: var(--texto-suave);
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-sm);
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
 
 .sala__codigo {
-  font-size: clamp(3rem, 8vw, 5.5rem);
+  font-family: var(--fuente-pixel);
+  font-size: clamp(var(--texto-4xl), 8vw, 5.5rem);
   font-weight: 700;
+  line-height: 1.1;
   letter-spacing: 0.15em;
+  padding-left: 0.15em;
   font-variant-numeric: tabular-nums;
+  text-shadow: 3px 3px 0 var(--color-contorno);
 }
 
 .sala__url {
-  font-family: ui-monospace, monospace;
+  font-size: var(--texto-md);
   overflow-wrap: anywhere;
 }
 
 .sala__instrucciones {
-  color: var(--texto-suave);
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-sm);
+  max-width: 36ch;
 }
 
-/* Puestos de jugadores */
+/* Panel Jugadores */
+.sala__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espacio-1) var(--espacio-3);
+  margin-bottom: var(--espacio-3);
+}
+
 .sala__subtitulo {
   margin: 0;
-  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-size: var(--texto-2xl);
+}
+
+.sala__subtitulo:focus {
+  outline: none;
 }
 
 .sala__contador {
-  color: var(--texto-suave);
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-sm);
 }
 
 .sala__jugadores {
@@ -79,107 +115,184 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 16px;
-  width: 100%;
-  max-width: 800px;
+  /* 4 puestos en cuadrícula de 2 × 2 (nunca 3 + 1) */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-4);
 }
 
 .jugador {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 16px;
-  border: 2px solid var(--borde);
+  gap: var(--espacio-2);
+  padding: var(--espacio-3);
+  background: var(--color-superficie-alta);
+  border: var(--grosor-contorno) solid var(--color-contorno);
   border-radius: var(--radio);
-}
-
-.jugador__aro {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  border: 6px solid var(--color-jugador);
-}
-
-.jugador__aro {
-  display: grid;
-  place-items: center;
-}
-
-.jugador__punto {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--color-jugador);
-  translate: calc(var(--x, 0) * 14px) calc(var(--y, 0) * 14px);
-}
-
-.jugador--libre .jugador__punto {
-  display: none;
+  box-shadow: inset 0 2px 0 var(--color-bisel);
+  transition: background-color var(--duracion-corta) ease-out;
 }
 
 .jugador--pulsando {
-  border-color: var(--color-jugador);
-  background: var(--fondo-resaltado);
+  background: var(--color-acento-suave);
 }
 
+/* Retrato: aro en el suelo con el personaje encima */
+.jugador__retrato {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  min-height: 144px;
+}
+
+.jugador__retrato > * {
+  grid-area: 1 / 1;
+}
+
+.jugador__aro {
+  width: 72px;
+  height: 32px;
+  margin-bottom: var(--espacio-1);
+  border: 5px solid var(--color-jugador, var(--color-borde));
+  border-radius: 50%;
+}
+
+.jugador__lienzo {
+  pointer-events: none;
+}
+
+/* Indicador del joystick junto al aro */
+.jugador__mando {
+  align-self: end;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--color-contorno);
+  border-radius: 50%;
+  background: var(--color-fondo);
+}
+
+.jugador__punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-jugador);
+  translate: calc(var(--x, 0) * 6px) calc(var(--y, 0) * 6px);
+}
+
+/* Nombre en color de texto; el color del jugador va en la marca cuadrada */
 .jugador__nombre {
-  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  margin: 0;
+  font-family: var(--fuente-pixel);
+  font-size: var(--texto-lg);
   font-weight: 600;
+  color: var(--color-texto);
   overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.jugador__marca {
+  flex-shrink: 0;
+  inline-size: 12px;
+  block-size: 12px;
+  background: var(--color-jugador);
+  border: 2px solid var(--color-contorno);
 }
 
 .jugador__estado {
-  font-size: 0.9rem;
-  color: var(--texto-suave);
-}
-
-.jugador--listo {
-  border-color: var(--color-jugador);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-1);
+  font-size: var(--texto-sm);
+  color: var(--color-texto-secundario);
 }
 
 .jugador--listo .jugador__estado {
-  color: var(--texto);
+  color: var(--color-exito);
   font-weight: 700;
+}
+
+/* Botón de expulsar (dos pasos) */
+.jugador__expulsar {
+  min-height: 44px;
+  padding: var(--espacio-1) var(--espacio-3);
+  font-size: var(--texto-sm);
+}
+
+.jugador__expulsar[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.jugador__expulsar--confirmar {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+/* Puesto libre */
+.jugador--libre {
+  justify-content: flex-end;
+  background: transparent;
+  border: var(--grosor-contorno) dashed var(--color-borde);
+  box-shadow: none;
+  color: var(--color-texto-secundario);
+}
+
+.jugador--libre .jugador__aro {
+  border: 3px dashed var(--color-borde);
+}
+
+.jugador--libre .jugador__nombre {
+  color: var(--color-texto-secundario);
+  font-weight: 400;
+}
+
+/* Jugador desconectado: conserva el puesto en gris */
+.jugador--desconectado .jugador__retrato {
+  opacity: 0.45;
+}
+
+.jugador--desconectado .jugador__nombre {
+  color: var(--color-texto-secundario);
+}
+
+.jugador--desconectado .jugador__mando {
+  display: none;
+}
+
+.jugador--desconectado .jugador__estado {
+  font-style: italic;
+}
+
+/* Aviso y cuenta atrás */
+.sala__panel-aviso {
+  text-align: center;
 }
 
 .sala__aviso {
   margin: 0;
   min-height: 1.5em;
-  color: var(--texto-suave);
-  font-size: clamp(1rem, 2vw, 1.25rem);
+  color: var(--color-texto-secundario);
+  font-size: var(--texto-lg);
+}
+
+.sala__panel-aviso--cuenta {
+  background: var(--color-acento-suave);
+  border-color: var(--color-acento);
 }
 
 .sala__aviso--cuenta {
-  color: var(--texto);
-  font-size: clamp(2rem, 5vw, 3.5rem);
+  color: var(--color-acento);
+  font-family: var(--fuente-pixel);
+  font-size: clamp(var(--texto-3xl), 6vw, 4rem);
   font-weight: 700;
-}
-
-.jugador--libre {
-  border-style: dashed;
-  color: var(--texto-suave);
-}
-
-.jugador--libre .jugador__aro {
-  border: 2px dashed var(--borde);
-}
-
-/* Jugador desconectado: conserva el puesto en gris */
-.jugador--desconectado .jugador__aro {
-  opacity: 0.4;
-}
-
-.jugador--desconectado .jugador__nombre {
-  color: var(--texto-suave);
-}
-
-.jugador--desconectado .jugador__punto {
-  display: none;
-}
-
-.jugador--desconectado .jugador__estado {
-  color: var(--texto-suave);
-  font-style: italic;
+  line-height: 1.2;
+  text-shadow: 3px 3px 0 var(--color-contorno);
 }

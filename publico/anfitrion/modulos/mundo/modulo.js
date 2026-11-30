@@ -1,46 +1,83 @@
-import { configuracion } from '/anfitrion/config.js';
 import { socket } from '/nucleo/servicios/conexion.js';
 import { crearElemento } from '/nucleo/servicios/dom.js';
+import { crearAnunciador } from '/nucleo/servicios/anunciador.js';
 import { crearInterpolador } from '/anfitrion/modulos/mundo/interpolacion.js';
-import { calcularMedidas, dibujarSala, dibujarBloque, dibujarPersonaje } from '/anfitrion/modulos/mundo/dibujo.js';
+import { cargarSprites } from '/nucleo/servicios/personaje.js';
+import { crearSeguidorAnimacion, elegirAnimacion } from '/anfitrion/modulos/mundo/animacion.js';
+import { crearSeguidorMovimiento } from '/anfitrion/modulos/mundo/movimiento.js';
+import { calcularMedidas, dibujarSala, dibujarBloque, dibujarJugador } from '/anfitrion/modulos/mundo/dibujo.js';
 import { dibujarGlobos } from '/anfitrion/modulos/mundo/globos.js';
-import { bloqueBajo, ordenarObjetos } from '/anfitrion/modulos/mundo/orden.js';
+import { FUENTE_PIXEL } from '/anfitrion/modulos/mundo/paleta.js';
+import { bloqueBajo, estaEnElAire, ordenarObjetos } from '/anfitrion/modulos/mundo/orden.js';
 
 // Sala isométrica: dibuja a los personajes según el estado que envía el servidor
 export default {
   nombre: 'mundo',
 
   iniciar({ raiz, eventos, configuracion: config }) {
-    eventos.escuchar('sala:empezada', (sala) => {
-      const { textos } = config;
-      const datosJugadores = new Map();
-      const vista = crearVista(sala, config);
-      raiz.replaceChildren(vista.elemento);
-      vista.titulo.focus();
-
-      const anunciar = crearAnunciador(vista.anuncios, textos.anuncios);
-      const hexPorColor = new Map(sala.colores.map((color) => [color.id, color.hex]));
-      const actualizarJugadores = (jugadores) => {
-        anunciarCambios(datosJugadores, jugadores, anunciar);
-        datosJugadores.clear();
-        jugadores.forEach((j) => datosJugadores.set(j.id, { nombre: j.nombre, color: hexPorColor.get(j.color), conectado: j.conectado !== false }));
-        vista.lienzo.setAttribute('aria-label', `${textos.tituloMundo}: ${jugadores.map((j) => j.nombre).join(', ')}`);
-      };
-      // Los jugadores que ya estaban al empezar no se anuncian
-      sala.jugadores.forEach((j) => datosJugadores.set(j.id, { nombre: j.nombre, conectado: j.conectado !== false }));
-      actualizarJugadores(sala.jugadores);
-      eventos.escuchar('sala:jugadores', ({ jugadores }) => actualizarJugadores(jugadores));
-
-      const interpolador = crearInterpolador();
-      const burbujas = new Map();
-      socket.on('mundo:estado', ({ jugadores }) => {
-        interpolador.agregar(jugadores);
-        anunciarMensajes(jugadores, burbujas, datosJugadores, textos, anunciar);
-      });
-      animar(vista.lienzo, { baldosas: sala.baldosas, bloques: sala.bloques ?? [], mensajes: textos.mensajes }, interpolador, datosJugadores);
-    });
+    eventos.escuchar('sala:empezada', (sala) => arrancarSala(raiz, eventos, sala, config));
   },
 };
+
+// Monta la vista, registra a los jugadores y empieza a escuchar el estado y a dibujar
+function arrancarSala(raiz, eventos, sala, config) {
+  const { textos } = config;
+  const vista = crearVista(sala, config);
+  raiz.replaceChildren(vista.elemento);
+  vista.titulo.focus();
+
+  const registro = crearRegistroJugadores(sala, vista, textos);
+  eventos.escuchar('sala:jugadores', ({ jugadores }) => registro.actualizar(jugadores));
+
+  const interpolador = crearInterpolador(config.interpolacion);
+  escucharEstado(interpolador, registro.datos, textos, vista.anunciar);
+
+  const escena = { baldosas: sala.baldosas, bloques: sala.bloques ?? [], mensajes: textos.mensajes };
+  // El primer dibujo espera a la fuente de píxeles y a los sprites
+  esperarRecursos().then(() => animar(vista.lienzo, escena, interpolador, registro.datos, config.pasos));
+}
+
+// Datos de cada jugador (nombre, color, aspecto) y anuncios de entradas y salidas
+function crearRegistroJugadores(sala, vista, textos) {
+  const datos = new Map();
+  // Las opciones de aspecto llegan con la sala; sin ellas se usa el índice 0
+  const opciones = sala.opcionesAspecto ?? {};
+  const hexPorColor = new Map(sala.colores.map((color) => [color.id, color.hex]));
+
+  function actualizar(jugadores) {
+    anunciarCambios(datos, jugadores, vista.anunciar);
+    datos.clear();
+    jugadores.forEach((jugador) => {
+      datos.set(jugador.id, {
+        nombre: jugador.nombre,
+        color: hexPorColor.get(jugador.color),
+        conectado: jugador.conectado !== false,
+        aspecto: jugador.aspecto,
+        opciones,
+      });
+    });
+    vista.lienzo.setAttribute('aria-label', `${textos.tituloMundo}: ${jugadores.map((jugador) => jugador.nombre).join(', ')}`);
+  }
+
+  // Los jugadores que ya estaban al empezar no se anuncian
+  sala.jugadores.forEach((jugador) => datos.set(jugador.id, { nombre: jugador.nombre, conectado: jugador.conectado !== false }));
+  actualizar(sala.jugadores);
+  return { datos, actualizar };
+}
+
+function escucharEstado(interpolador, datosJugadores, textos, anunciar) {
+  const burbujas = new Map();
+  socket.on('mundo:estado', ({ jugadores }) => {
+    interpolador.agregar(jugadores);
+    anunciarMensajes(jugadores, burbujas, datosJugadores, textos, anunciar);
+  });
+}
+
+// Carga la fuente de píxeles y los sprites antes del primer dibujo; si fallan se sigue con la fuente de reserva y sin personajes
+function esperarRecursos() {
+  const fuente = document.fonts.load(`700 16px ${FUENTE_PIXEL}`).then(() => document.fonts.ready);
+  return Promise.all([fuente.catch(() => {}), cargarSprites({ enSegundoPlano: true }).catch(() => {})]);
+}
 
 function crearVista({ codigo, qr }, { textos, tamanoQr }) {
   const elemento = crearElemento('section', 'mundo');
@@ -54,11 +91,10 @@ function crearVista({ codigo, qr }, { textos, tamanoQr }) {
   lienzo.setAttribute('role', 'img');
 
   // Región viva para lectores de pantalla
-  const anuncios = crearElemento('p', 'solo-lectores');
-  anuncios.setAttribute('aria-live', 'polite');
+  const { region, anunciar } = crearAnunciador(textos.anuncios);
 
   // Esquina para que entren más jugadores
-  const esquina = crearElemento('aside', 'mundo__esquina');
+  const esquina = crearElemento('aside', 'mundo__esquina panel');
   esquina.setAttribute('aria-label', textos.esquinaUnirse);
   const imagenQr = crearElemento('img', 'mundo__qr');
   Object.assign(imagenQr, { src: qr, alt: `${textos.altQr} ${codigo}`, width: tamanoQr.esquina, height: tamanoQr.esquina });
@@ -66,15 +102,8 @@ function crearVista({ codigo, qr }, { textos, tamanoQr }) {
   datos.append(crearElemento('p', 'mundo__etiqueta', textos.etiquetaUnirse), crearElemento('p', 'mundo__codigo', codigo));
   esquina.append(imagenQr, datos);
 
-  elemento.append(titulo, lienzo, anuncios, esquina);
-  return { elemento, lienzo, titulo, anuncios };
-}
-
-// Anuncios para lectores de pantalla
-function crearAnunciador(region, anuncios) {
-  return (clave, valores) => {
-    region.textContent = anuncios[clave].replace(/\{(\w+)\}/g, (_, nombre) => valores[nombre] ?? '');
-  };
+  elemento.append(titulo, lienzo, region, esquina);
+  return { elemento, lienzo, titulo, anunciar };
 }
 
 // Compara la lista anterior con la nueva: entradas, desconexiones y regresos
@@ -88,8 +117,10 @@ function anunciarCambios(anteriores, jugadores, anunciar) {
   });
 }
 
-// Anuncia el mensaje cuando una burbuja aparece
+// Anuncia el mensaje cuando una burbuja aparece; olvida a los jugadores que ya no están
 function anunciarMensajes(jugadores, burbujas, datosJugadores, textos, anunciar) {
+  const presentes = new Set(jugadores.map((jugador) => jugador.id));
+  [...burbujas.keys()].forEach((id) => presentes.has(id) || burbujas.delete(id));
   jugadores.forEach((jugador) => {
     const indice = jugador.burbuja ?? null;
     const nuevo = indice !== null && burbujas.get(jugador.id) !== indice;
@@ -112,27 +143,6 @@ function ajustarLienzo(lienzo) {
   return { ancho, alto, escala };
 }
 
-// Fase de los pasos según si el personaje se mueve; olvida los ids que ya no están
-function crearSeguidorPasos(pasos, movimientoReducido) {
-  const anteriores = new Map(); // id -> { x, y, fase }
-
-  function calcularFase(p, segundos) {
-    const previo = anteriores.get(p.id) ?? { x: p.x, y: p.y, fase: 0 };
-    const seMueve = Math.hypot(p.x - previo.x, p.y - previo.y) > pasos.movimientoMinimo;
-    const fase = seMueve && !movimientoReducido.activo ? previo.fase + segundos * pasos.velocidadFase : 0;
-    anteriores.set(p.id, { x: p.x, y: p.y, fase });
-    return fase;
-  }
-
-  function olvidarAusentes(ids) {
-    anteriores.forEach((_, id) => {
-      if (!ids.has(id)) anteriores.delete(id);
-    });
-  }
-
-  return { calcularFase, olvidarAusentes };
-}
-
 // Sigue la preferencia de movimiento reducido del sistema
 function seguirMovimientoReducido() {
   const consulta = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -143,49 +153,52 @@ function seguirMovimientoReducido() {
   return estado;
 }
 
-function animar(lienzo, { baldosas, bloques, mensajes }, interpolador, datosJugadores) {
-  const ctx = lienzo.getContext('2d');
-  const { pasos } = configuracion;
-  const movimientoReducido = seguirMovimientoReducido();
-  const seguidor = crearSeguidorPasos(pasos, movimientoReducido);
-  let ultimoInstante = performance.now();
-
-  // Personajes conocidos con su posición suavizada, fase de pasos y bloque bajo los pies
-  function prepararPersonajes(ahora, segundos) {
-    const visibles = interpolador.posiciones(ahora).filter((p) => datosJugadores.has(p.id));
-    seguidor.olvidarAusentes(new Set(visibles.map((p) => p.id)));
-    return visibles.map((p) => {
-      const bloque = bloqueBajo(bloques, p.x, p.y, p.z);
+// Personajes conocidos con su posición suavizada, lado al que miran, animación y suelo bajo los pies
+function crearPreparador(bloques, interpolador, datosJugadores, pasos, movimientoReducido) {
+  const movimientos = crearSeguidorMovimiento(pasos);
+  const animaciones = crearSeguidorAnimacion();
+  return (ahora) => {
+    const segundos = ahora / 1000;
+    const visibles = interpolador.posiciones(ahora).filter((jugador) => datosJugadores.has(jugador.id));
+    const ids = new Set(visibles.map((jugador) => jugador.id));
+    movimientos.olvidarAusentes(ids);
+    animaciones.olvidarAusentes(ids);
+    return visibles.map((jugador) => {
+      const suelo = bloqueBajo(bloques, jugador.x, jugador.y, jugador.z)?.alto ?? 0;
+      const { mirarIzquierda, moviendose } = movimientos.actualizar(jugador);
+      const estado = { accion: jugador.accion, corriendo: jugador.corriendo, moviendose, enAire: estaEnElAire(jugador.z, suelo) };
       return {
-        ...p,
-        ...datosJugadores.get(p.id),
-        fase: seguidor.calcularFase(p, segundos),
-        tiempo: ahora / 1000,
+        ...jugador,
+        ...datosJugadores.get(jugador.id),
+        mirarIzquierda,
+        ...animaciones.actualizar(jugador.id, elegirAnimacion(estado), segundos),
         movimientoReducido: movimientoReducido.activo,
-        bloqueBajo: bloque,
-        suelo: bloque?.alto ?? 0,
+        suelo,
       };
     });
-  }
+  };
+}
 
-  // Bloques y personajes juntos, de atrás hacia delante; los globos van encima de todo
-  function dibujarEscena(medidas, personajes) {
-    dibujarSala(ctx, medidas);
-    ordenarObjetos(bloques, personajes).forEach((objeto) => {
-      if (objeto.tipo === 'bloque') dibujarBloque(ctx, objeto.bloque, medidas);
-      else dibujarPersonaje(ctx, objeto.personaje, medidas);
-    });
-    personajes.forEach((personaje) => dibujarGlobos(ctx, personaje, medidas, mensajes));
-  }
+// Bloques y personajes juntos, de atrás hacia delante; los globos van encima de todo
+function dibujarEscena(ctx, { bloques, mensajes }, medidas, personajes) {
+  dibujarSala(ctx, medidas);
+  ordenarObjetos(bloques, personajes).forEach((objeto) => {
+    if (objeto.tipo === 'bloque') dibujarBloque(ctx, objeto.bloque, medidas);
+    else dibujarJugador(ctx, objeto.personaje, medidas);
+  });
+  personajes.forEach((personaje) => dibujarGlobos(ctx, personaje, medidas, mensajes));
+}
+
+function animar(lienzo, escena, interpolador, datosJugadores, pasos) {
+  const ctx = lienzo.getContext('2d');
+  const movimientoReducido = seguirMovimientoReducido();
+  const preparar = crearPreparador(escena.bloques, interpolador, datosJugadores, pasos, movimientoReducido);
 
   function cuadro(ahora) {
-    const segundos = Math.min(pasos.segundosMaximosCuadro, (ahora - ultimoInstante) / 1000);
-    ultimoInstante = ahora;
-
     const { ancho, alto, escala } = ajustarLienzo(lienzo);
     ctx.setTransform(escala, 0, 0, escala, 0, 0);
     ctx.clearRect(0, 0, ancho, alto);
-    dibujarEscena(calcularMedidas(ancho, alto, baldosas), prepararPersonajes(ahora, segundos));
+    dibujarEscena(ctx, escena, calcularMedidas(ancho, alto, escena.baldosas), preparar(ahora));
     requestAnimationFrame(cuadro);
   }
 

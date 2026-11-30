@@ -29,27 +29,35 @@ function actualizarRueda(jugador, ajustes) {
   jugador.rueda = null;
 }
 
-function actualizarGestos(jugador, segundos, ajustes) {
-  const { botones } = jugador.entrada;
-  if (botones.b && !jugador.botonesPrevios.b) jugador.segundosSaludo = ajustes.segundosSaludo;
-  jugador.segundosSaludo = descontar(jugador.segundosSaludo, segundos);
+// Cuenta atrás de burbuja, empujar, herido y enfriamiento del empuje
+function actualizarTemporizadores(jugador, segundos) {
   jugador.segundosBurbuja = descontar(jugador.segundosBurbuja, segundos);
   if (jugador.segundosBurbuja === 0) jugador.burbuja = null;
-  if (botones.y) jugador.accion = 'bailar';
-  else jugador.accion = jugador.segundosSaludo > 0 ? 'saludar' : null;
+  jugador.segundosEmpujar = descontar(jugador.segundosEmpujar, segundos);
+  jugador.segundosHerido = descontar(jugador.segundosHerido, segundos);
+  jugador.segundosEnfriamientoEmpuje = descontar(jugador.segundosEnfriamientoEmpuje, segundos);
 }
 
-// Actualiza rueda, gestos y petición de salto; guarda los botones para detectar flancos
+// Prioridad: herido > empujar > bailar (Y mantenido) > nada
+export function asignarAccion(jugador) {
+  if (jugador.segundosHerido > 0) jugador.accion = 'herido';
+  else if (jugador.segundosEmpujar > 0) jugador.accion = 'empujar';
+  else if (jugador.entrada.botones.y) jugador.accion = 'bailar';
+  else jugador.accion = null;
+}
+
+// Actualiza rueda, temporizadores y peticiones de salto y empuje (flancos de A y B)
 export function actualizarAcciones(jugador, segundos, ajustes) {
   const { botones } = jugador.entrada;
   jugador.saltoPedido = botones.a && !jugador.botonesPrevios.a;
+  jugador.empujePedido = botones.b && !jugador.botonesPrevios.b;
   actualizarRueda(jugador, ajustes);
-  actualizarGestos(jugador, segundos, ajustes);
+  actualizarTemporizadores(jugador, segundos);
   jugador.botonesPrevios = { ...botones };
 }
 
-// Con la rueda abierta el personaje no camina
+// Sin movimiento propio con la rueda abierta ni mientras está herido por un empujón (solo lo mueve el impulso)
 export function ejesDeMovimiento(jugador) {
-  if (jugador.rueda !== null) return { x: 0, y: 0 };
+  if (jugador.rueda !== null || jugador.segundosHerido > 0) return { x: 0, y: 0 };
   return { x: jugador.entrada.x, y: jugador.entrada.y };
 }

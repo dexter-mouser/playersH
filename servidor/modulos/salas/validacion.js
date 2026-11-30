@@ -23,3 +23,23 @@ export function esColorValido(valor, config) {
 export function normalizarToken(valor) {
   return typeof valor === 'string' && valor.length >= 8 && valor.length <= 64 ? valor : null;
 }
+
+// Cada parte del aspecto es un índice de su lista en config.aspecto; lo inválido toma la primera opción
+const PARTES_ASPECTO = {
+  piel: 'tonosPiel',
+  colorPelo: 'coloresPelo',
+  colorCamisa: 'coloresCamisa',
+  colorPantalon: 'coloresPantalon',
+  colorZapatos: 'coloresZapatos',
+};
+
+export function normalizarAspecto(valor, config) {
+  const datos = valor && typeof valor === 'object' ? valor : {};
+  return Object.fromEntries(
+    Object.entries(PARTES_ASPECTO).map(([parte, lista]) => {
+      const indice = datos[parte];
+      const esValido = Number.isInteger(indice) && indice >= 0 && indice < config.aspecto[lista].length;
+      return [parte, esValido ? indice : 0];
+    }),
+  );
+}
